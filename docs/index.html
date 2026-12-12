@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Serif:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box}
   [hidden]{display:none !important}
@@ -11,7 +14,7 @@
   body{
     margin:0;
     min-height:100vh;
-    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    font-family:'Roboto Serif',Georgia,'Times New Roman',serif;
     background:
       radial-gradient(900px 520px at 12% -12%, #1f2938 0%, rgba(31,41,56,0) 62%),
       radial-gradient(760px 440px at 108% 4%, #2a2219 0%, rgba(42,34,25,0) 58%),
@@ -103,8 +106,8 @@
   .piece{
     position:absolute;top:0;left:0;width:12.5%;height:12.5%;
     display:flex;align-items:center;justify-content:center;
-    font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols',sans-serif;
-    font-size:calc(var(--sq,56px) * .76);line-height:1;user-select:none;
+    font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols','Roboto Serif',serif;
+    font-size:calc(var(--sq,56px) * .76);line-height:1;user-select:none;padding:2%;
     transition:transform .19s cubic-bezier(.2,.75,.3,1), opacity .19s ease;
     will-change:transform;
   }
@@ -113,6 +116,8 @@
   .piece.fading{opacity:0}
   .piece.w{color:#fcfaf4;-webkit-text-stroke:1.2px #4a3a2a;text-shadow:0 2px 4px rgba(0,0,0,.35)}
   .piece.b{color:#2a2118;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+  .piece img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.32))}
 
   /* ---------- controls ---------- */
   .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -182,8 +187,9 @@
   .promo-btn{display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;padding:10px 6px 8px;
     background:#202836;border:1px solid #2f3a4c;border-radius:10px}
   .promo-btn:hover{background:#2a3547;border-color:#455570}
-  .promo-btn .glyph{font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols',sans-serif;
-    font-size:34px;line-height:1}
+  .promo-btn .glyph{font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols','Roboto Serif',serif;
+    font-size:34px;line-height:1;width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+  .promo-btn .glyph img{width:100%;height:100%;object-fit:contain;display:block}
   .glyph.w{color:#fcfaf4;-webkit-text-stroke:1.1px #4a3a2a}
   .glyph.b{color:#2a2118}
   .promo-btn .pl{font-size:10.5px;color:#8b96a9;letter-spacing:.03em}
@@ -284,6 +290,45 @@
   /* ======================= engine ======================= */
   const FILES = 'abcdefgh';
   const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const PIECE_URL = {
+      'wK': 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
+      'wQ': 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+      'wR': 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+      'wB': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+      'wN': 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+      'wP': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+      'bK': 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg',
+      'bQ': 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+      'bR': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+      'bB': 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+      'bN': 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+      'bP': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg'
+  };
+
+  // Show the wiki image. If it fails to load, fall back to the Unicode glyph.
+  function paintPiece(el, type, color) {
+    const key = color + type;
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    const img = el.querySelector('img');
+    if (img) { img.src = PIECE_URL[color + type.toUpperCase()]; return; }
+    el.textContent = GLYPH[type];
+  }
+
+  function makePieceImage(type, color) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.draggable = false;
+    img.src = PIECE_URL[color + type.toUpperCase()];
+    img.addEventListener('error', () => {
+      const box = img.parentElement;
+      if (!box) return;
+      const t = (box.dataset.key || '').slice(1) || type;
+      img.remove();
+      box.textContent = GLYPH[t] || GLYPH[type];
+    });
+    return img;
+  }
   const NAMES = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
   const STORE_KEY = 'cjchess.games.v1';
 
@@ -664,13 +709,14 @@
       if (!el) {
         el = document.createElement('div');
         el.className = 'piece ' + p.c;
-        el.textContent = GLYPH[p.t];
         el.dataset.id = p.id;
+        el.dataset.key = p.c + p.t;
         el.style.transform = transformFor(i);
+        el.appendChild(makePieceImage(p.t, p.c));
         piecesLayer.appendChild(el);
         pieceEls.set(p.id, el);
       } else {
-        if (el.textContent !== GLYPH[p.t]) el.textContent = GLYPH[p.t];
+        paintPiece(el, p.t, p.c);
         if (!el.classList.contains(p.c)) {
           el.classList.toggle('w', p.c === 'w');
           el.classList.toggle('b', p.c === 'b');
@@ -874,7 +920,8 @@
       btn.className = 'promo-btn';
       const g = document.createElement('span');
       g.className = 'glyph ' + color;
-      g.textContent = GLYPH[mv.promotion];
+      g.dataset.key = color + mv.promotion;
+      g.appendChild(makePieceImage(mv.promotion, color));
       const label = document.createElement('span');
       label.className = 'pl';
       label.textContent = NAMES[mv.promotion];
