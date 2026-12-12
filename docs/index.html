@@ -1,1 +1,1175 @@
-Bug = No
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess</title>
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 520px at 12% -12%, #1f2938 0%, rgba(31,41,56,0) 62%),
+      radial-gradient(760px 440px at 108% 4%, #2a2219 0%, rgba(42,34,25,0) 58%),
+      #0b0e13;
+    color:#e7ecf5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1040px;margin:0 auto;padding:22px 20px 48px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;letter-spacing:.01em}
+  .brand .mark{font-size:24px;line-height:1;color:#e9d8bd;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  .hint{font-size:12.5px;color:#8b96a9;letter-spacing:.02em}
+
+  /* ---------- layout ---------- */
+  main{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:22px;align-items:start}
+  .board-column{max-width:620px;width:100%}
+
+  /* ---------- status ---------- */
+  .status-card{
+    display:flex;align-items:center;gap:12px;
+    background:linear-gradient(180deg,#171c25,#141922);
+    border:1px solid #252d3b;border-radius:12px;
+    padding:11px 14px;margin-bottom:10px;
+    box-shadow:0 10px 24px -18px rgba(0,0,0,.9);
+  }
+  .turn-chip{
+    width:14px;height:14px;border-radius:50%;flex:none;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.45);
+    transition:background .2s, box-shadow .2s;
+  }
+  .turn-chip.w{background:#f2eee4;box-shadow:0 0 0 3px rgba(242,238,228,.10),inset 0 0 0 1px rgba(0,0,0,.25)}
+  .turn-chip.b{background:#1d1712;box-shadow:0 0 0 3px rgba(0,0,0,.25),inset 0 0 0 1px #4a3c2c}
+  .status-text{min-width:0}
+  #statusMain{font-size:14.5px;font-weight:600;letter-spacing:.01em}
+  #statusSub{font-size:12.5px;color:#8b96a9;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- review bar ---------- */
+  .review-bar{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    background:#1b2230;border:1px solid #2d3748;border-radius:10px;
+    padding:7px 8px;margin-bottom:10px;
+  }
+  .review-bar b{font-size:12.5px;font-weight:600;color:#a9b6cb;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+  .review-bar .pos{font-size:12.5px;color:#cfd8e6;font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+  .review-bar .spacer{flex:1}
+  .nav-btn{
+    background:#232c3b;border:1px solid #334055;color:#dbe3ef;border-radius:7px;
+    padding:4px 9px;font-size:13px;line-height:1.4;cursor:pointer;transition:background .15s,border-color .15s;
+  }
+  .nav-btn:hover{background:#2c3748;border-color:#42516a}
+  .nav-btn:disabled{opacity:.35;cursor:default}
+  .review-bar .exit{background:#3a2a2a;border-color:#584040;color:#f1d5d5}
+  .review-bar .exit:hover{background:#4a3434;border-color:#6d4c4c}
+
+  /* ---------- board ---------- */
+  .board-grid{display:grid;grid-template-columns:16px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 16px;gap:6px}
+  .rank-labels{grid-area:1/1;display:grid;grid-template-rows:repeat(8,1fr);align-items:center;justify-items:center}
+  .rank-labels span,.file-labels span{font-size:10.5px;color:#6e7a8e;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .file-labels{grid-area:2/2;display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
+  .board-grid .corner{grid-area:2/1}
+  .board{
+    position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;
+    box-shadow:0 26px 50px -26px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.07), inset 0 0 0 1px rgba(0,0,0,.25);
+  }
+  .squares{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+  .sq{position:relative;transition:background-color .16s ease}
+  .sq.light{background:#f0d9b5}
+  .sq.dark{background:#b58863}
+  .sq::before{content:'';position:absolute;inset:0;background:transparent;transition:background-color .16s ease}
+  .sq.last::before{background:rgba(255,206,84,.42)}
+  .sq.sel::before{background:rgba(96,196,152,.55)}
+  .sq .dot{position:absolute;left:50%;top:50%;width:28%;height:28%;border-radius:50%;
+    transform:translate(-50%,-50%) scale(.2);background:rgba(43,32,22,.30);opacity:0;
+    transition:transform .16s cubic-bezier(.3,1.4,.5,1), opacity .14s ease;pointer-events:none}
+  .sq.target .dot{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(43,32,22,.28);
+    opacity:0;transform:scale(1.08);transition:transform .16s ease,opacity .14s ease;pointer-events:none}
+  .sq.capture .ring{opacity:1;transform:scale(1)}
+  .sq.check::after{content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 50%, rgba(214,58,58,.85) 0%, rgba(214,58,58,.55) 42%, rgba(214,58,58,0) 72%);
+    animation:checkPulse 1.6s ease-in-out infinite}
+  @keyframes checkPulse{0%,100%{opacity:.75}50%{opacity:1}}
+  .sq.own{cursor:pointer}
+  .sq.review{cursor:default}
+
+  .pieces{position:absolute;inset:0;pointer-events:none}
+  .piece{
+    position:absolute;top:0;left:0;width:12.5%;height:12.5%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols',sans-serif;
+    font-size:calc(var(--sq,56px) * .76);line-height:1;user-select:none;
+    transition:transform .19s cubic-bezier(.2,.75,.3,1), opacity .19s ease;
+    will-change:transform;
+  }
+  .piece.instant{transition:none !important}
+  .pieces.instant .piece{transition:none !important}
+  .piece.fading{opacity:0}
+  .piece.w{color:#fcfaf4;-webkit-text-stroke:1.2px #4a3a2a;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+  .piece.b{color:#2a2118;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button{
+    font:inherit;font-size:13.5px;font-weight:550;color:#dfe6f1;
+    background:#1c2330;border:1px solid #2c3647;border-radius:9px;
+    padding:8px 14px;cursor:pointer;
+    transition:background .15s,border-color .15s,transform .08s,color .15s;
+  }
+  button:hover{background:#232c3c;border-color:#3a475c}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.4;cursor:default;transform:none}
+  button.primary{background:#2c6f52;border-color:#3a8a67;color:#eafff5}
+  button.primary:hover{background:#347e5e;border-color:#47a17b}
+  .controls .grow{flex:1}
+
+  /* ---------- panel ---------- */
+  .panel{display:grid;gap:14px}
+  .card{background:linear-gradient(180deg,#161b24,#131821);border:1px solid #242c39;border-radius:12px;overflow:hidden;
+    box-shadow:0 14px 30px -24px rgba(0,0,0,.9)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-bottom:1px solid #222a36}
+  .card-head h2{margin:0;font-size:11.5px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:#93a0b4}
+  .card-head .meta{font-size:11.5px;color:#6f7c90;font-variant-numeric:tabular-nums}
+
+  .moves{
+    display:grid;grid-template-columns:34px 1fr 1fr;gap:1px 4px;
+    padding:8px;max-height:264px;overflow:auto;font-variant-numeric:tabular-nums;
+    scrollbar-width:thin;scrollbar-color:#33405a transparent;
+  }
+  .moves::-webkit-scrollbar{width:8px}
+  .moves::-webkit-scrollbar-thumb{background:#33405a;border-radius:8px}
+  .mv-num{font-size:12px;color:#68758a;text-align:right;padding:4px 4px 4px 0;line-height:1.5}
+  .mv{font-size:13px;font-weight:550;letter-spacing:.01em;padding:4px 7px;border-radius:5px;
+    color:#dbe3ef;transition:background .15s,color .15s;line-height:1.5;min-height:24px}
+  .mv.click{cursor:pointer}
+  .mv.click:hover{background:#1e2632}
+  .mv.current{background:rgba(96,196,152,.16);color:#bdf0d8;box-shadow:inset 0 0 0 1px rgba(96,196,152,.28)}
+  .mv-empty{color:transparent}
+  .empty{grid-column:1/-1;padding:16px 14px;font-size:12.5px;color:#6f7c90;line-height:1.5}
+
+  .history{padding:6px;max-height:288px;overflow:auto;scrollbar-width:thin;scrollbar-color:#33405a transparent}
+  .history::-webkit-scrollbar{width:8px}
+  .history::-webkit-scrollbar-thumb{background:#33405a;border-radius:8px}
+  .game-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 9px;border-radius:9px;transition:background .15s}
+  .game-row:hover{background:#1a212c}
+  .game-info{min-width:0}
+  .game-result{font-size:13px;font-weight:600;letter-spacing:.01em}
+  .game-reason{font-weight:450;color:#8b96a9;font-size:12px}
+  .game-date{font-size:11.5px;color:#6f7c90;margin-top:2px;font-variant-numeric:tabular-nums}
+  .game-actions{display:flex;gap:5px;flex:none}
+  .mini{padding:5px 9px;font-size:11.5px;border-radius:7px;background:#202836;border-color:#2c3647}
+  .mini.ghost{background:transparent;color:#96a2b5}
+  .mini.ghost:hover{background:#2a2027;border-color:#4c3636;color:#f0cfcf}
+  .clear-btn{background:transparent;border:none;color:#7d8a9e;font-size:11.5px;padding:2px 4px;border-radius:5px;cursor:pointer}
+  .clear-btn:hover{color:#e2e9f4;background:#202836}
+
+  /* ---------- promotion ---------- */
+  .overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
+    background:rgba(6,9,14,.66);backdrop-filter:blur(3px);animation:fadeIn .14s ease}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .promo-card{background:linear-gradient(180deg,#1a212c,#141a23);border:1px solid #2f3a4c;border-radius:14px;
+    padding:16px 18px 18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);animation:pop .16s cubic-bezier(.2,1.2,.4,1)}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .promo-title{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#93a0b4;margin-bottom:12px;text-align:center}
+  .promo-options{display:flex;gap:8px}
+  .promo-btn{display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;padding:10px 6px 8px;
+    background:#202836;border:1px solid #2f3a4c;border-radius:10px}
+  .promo-btn:hover{background:#2a3547;border-color:#455570}
+  .promo-btn .glyph{font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans','Apple Symbols',sans-serif;
+    font-size:34px;line-height:1}
+  .glyph.w{color:#fcfaf4;-webkit-text-stroke:1.1px #4a3a2a}
+  .glyph.b{color:#2a2118}
+  .promo-btn .pl{font-size:10.5px;color:#8b96a9;letter-spacing:.03em}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);z-index:60;
+    background:#1e2a26;border:1px solid #35564a;color:#c9f1dd;font-size:12.5px;font-weight:550;
+    padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;box-shadow:0 16px 30px -14px rgba(0,0,0,.8)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    main{grid-template-columns:minmax(0,1fr)}
+    .board-column{max-width:none}
+    .panel{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:520px){
+    .app{padding:16px 12px 40px}
+    .hint{display:none}
+    .controls{display:grid;grid-template-columns:1fr 1fr}
+    .controls .grow{display:none}
+    .controls button{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark">♟</span> Chess</div>
+    <div class="hint">Play both sides · saved on this device</div>
+  </header>
+
+  <main>
+    <section class="board-column">
+      <div class="status-card">
+        <span class="turn-chip w" id="turnChip"></span>
+        <div class="status-text">
+          <div id="statusMain">White to move</div>
+          <div id="statusSub">White starts</div>
+        </div>
+      </div>
+
+      <div class="review-bar" id="reviewBar" hidden>
+        <b>Review</b>
+        <button class="nav-btn" data-nav="first" title="Start">⏮</button>
+        <button class="nav-btn" data-nav="prev" title="Previous move">◀</button>
+        <span class="pos" id="reviewPos">0 / 0</span>
+        <button class="nav-btn" data-nav="next" title="Next move">▶</button>
+        <button class="nav-btn" data-nav="last" title="End">⏭</button>
+        <span class="spacer"></span>
+        <button class="nav-btn exit" data-nav="exit">Exit review</button>
+      </div>
+
+      <div class="board-grid">
+        <div class="rank-labels" id="rankLabels"></div>
+        <div class="board" id="board">
+          <div class="squares" id="squares"></div>
+          <div class="pieces" id="pieces"></div>
+        </div>
+        <div class="corner"></div>
+        <div class="file-labels" id="fileLabels"></div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="newBtn">New game</button>
+        <button id="undoBtn">Undo</button>
+        <button id="flipBtn">Flip board</button>
+        <span class="grow"></span>
+        <button id="saveBtn">Save game</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card">
+        <div class="card-head"><h2>Moves</h2><span class="meta" id="moveMeta">—</span></div>
+        <div class="moves" id="moves"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>History</h2><button class="clear-btn" id="clearBtn">Clear</button></div>
+        <div class="history" id="history"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="promoOverlay" hidden>
+  <div class="promo-card">
+    <div class="promo-title">Promote pawn</div>
+    <div class="promo-options" id="promoOptions"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================= engine ======================= */
+  const FILES = 'abcdefgh';
+  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const NAMES = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
+  const STORE_KEY = 'cjchess.games.v1';
+
+  let nextId = 1;
+  const other = c => (c === 'w' ? 'b' : 'w');
+
+  function initialState() {
+    const board = new Array(64).fill(null);
+    const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+    for (let c = 0; c < 8; c++) {
+      board[c] = { t: back[c], c: 'b', id: nextId++ };
+      board[8 + c] = { t: 'p', c: 'b', id: nextId++ };
+      board[48 + c] = { t: 'p', c: 'w', id: nextId++ };
+      board[56 + c] = { t: back[c], c: 'w', id: nextId++ };
+    }
+    return {
+      board,
+      turn: 'w',
+      castling: { wK: true, wQ: true, bK: true, bQ: true },
+      ep: null,
+      halfmove: 0,
+      fullmove: 1
+    };
+  }
+
+  function cloneState(st) {
+    return {
+      board: st.board.slice(),
+      turn: st.turn,
+      castling: { wK: st.castling.wK, wQ: st.castling.wQ, bK: st.castling.bK, bQ: st.castling.bQ },
+      ep: st.ep,
+      halfmove: st.halfmove,
+      fullmove: st.fullmove
+    };
+  }
+
+  const ROOK_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const BISH_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const KNIGHT_DIRS = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+
+  function isAttacked(board, target, by) {
+    const r = target >> 3, c = target & 7;
+
+    // pawns
+    const pr = by === 'w' ? r + 1 : r - 1;
+    for (const dc of [-1, 1]) {
+      const pc = c + dc;
+      if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8) {
+        const p = board[pr * 8 + pc];
+        if (p && p.c === by && p.t === 'p') return true;
+      }
+    }
+    // knights
+    for (const [dr, dc] of KNIGHT_DIRS) {
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+      const p = board[rr * 8 + cc];
+      if (p && p.c === by && p.t === 'n') return true;
+    }
+    // king
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const rr = r + dr, cc = c + dc;
+        if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+        const p = board[rr * 8 + cc];
+        if (p && p.c === by && p.t === 'k') return true;
+      }
+    }
+    // sliders
+    const scan = (dirs, types) => {
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr, cc = c + dc;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const p = board[rr * 8 + cc];
+          if (p) {
+            if (p.c === by && types.indexOf(p.t) !== -1) return true;
+            break;
+          }
+          rr += dr; cc += dc;
+        }
+      }
+      return false;
+    };
+    return scan(ROOK_DIRS, ['r', 'q']) || scan(BISH_DIRS, ['b', 'q']);
+  }
+
+  function findKing(board, color) {
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (p && p.c === color && p.t === 'k') return i;
+    }
+    return -1;
+  }
+
+  function inCheck(st) {
+    const k = findKing(st.board, st.turn);
+    return k >= 0 && isAttacked(st.board, k, other(st.turn));
+  }
+
+  function pseudoMoves(st) {
+    const b = st.board, color = st.turn, enemy = other(color), moves = [];
+    for (let from = 0; from < 64; from++) {
+      const p = b[from];
+      if (!p || p.c !== color) continue;
+      const r = from >> 3, c = from & 7;
+
+      if (p.t === 'p') {
+        const dir = color === 'w' ? -1 : 1;
+        const promoRow = color === 'w' ? 0 : 7;
+        const startRow = color === 'w' ? 6 : 1;
+        const pushPawn = (to, extra) => {
+          const base = { from, to, piece: p, captured: b[to] || null };
+          if (extra) Object.assign(base, extra);
+          if ((to >> 3) === promoRow) {
+            for (const pr of ['q', 'r', 'b', 'n']) {
+              moves.push(Object.assign({}, base, { promotion: pr }));
+            }
+          } else {
+            moves.push(base);
+          }
+        };
+        const r1 = r + dir;
+        if (r1 >= 0 && r1 < 8) {
+          const one = r1 * 8 + c;
+          if (!b[one]) {
+            pushPawn(one);
+            const r2 = r + 2 * dir;
+            if (r === startRow && r2 >= 0 && r2 < 8) {
+              const two = r2 * 8 + c;
+              if (!b[two]) moves.push({ from, to: two, piece: p, captured: null, double: true });
+            }
+          }
+          for (const dc of [-1, 1]) {
+            const cc = c + dc;
+            if (cc < 0 || cc > 7) continue;
+            const to = r1 * 8 + cc;
+            if (b[to] && b[to].c === enemy) {
+              pushPawn(to);
+            } else if (!b[to] && st.ep === to) {
+              const capSq = to - dir * 8;
+              moves.push({ from, to, piece: p, captured: b[capSq], capturedSq: capSq, ep: true });
+            }
+          }
+        }
+        continue;
+      }
+
+      if (p.t === 'n') {
+        for (const [dr, dc] of KNIGHT_DIRS) {
+          const rr = r + dr, cc = c + dc;
+          if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+          const to = rr * 8 + cc;
+          if (!b[to] || b[to].c === enemy) moves.push({ from, to, piece: p, captured: b[to] || null });
+        }
+        continue;
+      }
+
+      if (p.t === 'k') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const rr = r + dr, cc = c + dc;
+            if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+            const to = rr * 8 + cc;
+            if (!b[to] || b[to].c === enemy) moves.push({ from, to, piece: p, captured: b[to] || null });
+          }
+        }
+        const home = color === 'w' ? 60 : 4;
+        if (from === home && !isAttacked(b, home, enemy)) {
+          const rookK = b[home + 3], rookQ = b[home - 4];
+          if (st.castling[color + 'K'] && rookK && rookK.t === 'r' && rookK.c === color &&
+              !b[home + 1] && !b[home + 2] &&
+              !isAttacked(b, home + 1, enemy) && !isAttacked(b, home + 2, enemy)) {
+            moves.push({ from, to: home + 2, piece: p, captured: null, castle: 'K' });
+          }
+          if (st.castling[color + 'Q'] && rookQ && rookQ.t === 'r' && rookQ.c === color &&
+              !b[home - 1] && !b[home - 2] && !b[home - 3] &&
+              !isAttacked(b, home - 1, enemy) && !isAttacked(b, home - 2, enemy)) {
+            moves.push({ from, to: home - 2, piece: p, captured: null, castle: 'Q' });
+          }
+        }
+        continue;
+      }
+
+      const dirs = p.t === 'b' ? BISH_DIRS : p.t === 'r' ? ROOK_DIRS : ROOK_DIRS.concat(BISH_DIRS);
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr, cc = c + dc;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const to = rr * 8 + cc;
+          if (!b[to]) {
+            moves.push({ from, to, piece: p, captured: null });
+          } else {
+            if (b[to].c === enemy) moves.push({ from, to, piece: p, captured: b[to] });
+            break;
+          }
+          rr += dr; cc += dc;
+        }
+      }
+    }
+    return moves;
+  }
+
+  function makeMove(st, mv) {
+    const n = cloneState(st);
+    const b = n.board;
+    const moving = b[mv.from];
+    b[mv.from] = null;
+    if (mv.ep && mv.capturedSq != null) b[mv.capturedSq] = null;
+    b[mv.to] = mv.promotion ? { t: mv.promotion, c: moving.c, id: moving.id } : moving;
+
+    if (mv.castle) {
+      const home = moving.c === 'w' ? 60 : 4;
+      if (mv.castle === 'K') {
+        b[home + 1] = b[home + 3];
+        b[home + 3] = null;
+      } else {
+        b[home - 1] = b[home - 4];
+        b[home - 4] = null;
+      }
+    }
+
+    const C = n.castling;
+    if (moving.t === 'k') {
+      if (moving.c === 'w') { C.wK = false; C.wQ = false; }
+      else { C.bK = false; C.bQ = false; }
+    }
+    if (mv.from === 63) C.wK = false;
+    if (mv.from === 56) C.wQ = false;
+    if (mv.from === 7) C.bK = false;
+    if (mv.from === 0) C.bQ = false;
+    if (mv.to === 63) C.wK = false;
+    if (mv.to === 56) C.wQ = false;
+    if (mv.to === 7) C.bK = false;
+    if (mv.to === 0) C.bQ = false;
+
+    n.ep = (moving.t === 'p' && Math.abs(mv.to - mv.from) === 16) ? (mv.from + mv.to) / 2 : null;
+    n.halfmove = (moving.t === 'p' || mv.captured) ? 0 : n.halfmove + 1;
+    if (moving.c === 'b') n.fullmove++;
+    n.turn = other(moving.c);
+    return n;
+  }
+
+  function legalMoves(st) {
+    const out = [];
+    const color = st.turn;
+    for (const mv of pseudoMoves(st)) {
+      const nx = makeMove(st, mv);
+      const k = findKing(nx.board, color);
+      if (k >= 0 && !isAttacked(nx.board, k, other(color))) out.push(mv);
+    }
+    return out;
+  }
+
+  function insufficientMaterial(st) {
+    const pieces = st.board.filter(Boolean);
+    if (pieces.length > 4) return false;
+    const rest = pieces.filter(p => p.t !== 'k');
+    if (rest.length === 0) return true;
+    if (rest.length === 1 && (rest[0].t === 'b' || rest[0].t === 'n')) return true;
+    return false;
+  }
+
+  function outcome(st) {
+    const moves = legalMoves(st);
+    if (moves.length === 0) {
+      return inCheck(st)
+        ? { over: true, result: other(st.turn) === 'w' ? 'White wins' : 'Black wins', reason: 'checkmate', moves }
+        : { over: true, result: 'Draw', reason: 'stalemate', moves };
+    }
+    if (st.halfmove >= 100) return { over: true, result: 'Draw', reason: 'fifty-move rule', moves };
+    if (insufficientMaterial(st)) return { over: true, result: 'Draw', reason: 'insufficient material', moves };
+    return { over: false, moves };
+  }
+
+  const sqName = i => FILES[i & 7] + (8 - (i >> 3));
+
+  function toSAN(st, mv, legal) {
+    let base;
+    if (mv.castle) {
+      base = mv.castle === 'K' ? 'O-O' : 'O-O-O';
+    } else if (mv.piece.t === 'p') {
+      base = (mv.captured ? FILES[mv.from & 7] + 'x' : '') + sqName(mv.to);
+      if (mv.promotion) base += '=' + mv.promotion.toUpperCase();
+    } else {
+      const same = legal.filter(m =>
+        m.piece.t === mv.piece.t && m.piece.c === mv.piece.c &&
+        m.to === mv.to && m.from !== mv.from
+      );
+      let dis = '';
+      if (same.length) {
+        const sameFile = same.some(m => (m.from & 7) === (mv.from & 7));
+        const sameRank = same.some(m => (m.from >> 3) === (mv.from >> 3));
+        if (!sameFile) dis = FILES[mv.from & 7];
+        else if (!sameRank) dis = String(8 - (mv.from >> 3));
+        else dis = sqName(mv.from);
+      }
+      base = mv.piece.t.toUpperCase() + dis + (mv.captured ? 'x' : '') + sqName(mv.to);
+    }
+    const nx = makeMove(st, mv);
+    if (inCheck(nx)) {
+      base += legalMoves(nx).length ? '+' : '#';
+    }
+    return base;
+  }
+
+  /* ======================= view state ======================= */
+  const $ = sel => document.querySelector(sel);
+
+  const boardEl = $('#board');
+  const squaresLayer = $('#squares');
+  const piecesLayer = $('#pieces');
+  const promoOverlay = $('#promoOverlay');
+  const promoOptions = $('#promoOptions');
+
+  let flipped = false;
+  let mode = 'live';           // 'live' | 'review'
+  let live = null;             // { states, moves, ply, result, saved }
+  let review = null;           // { record, states, ply }
+  let selected = null;
+  let legalTargets = [];
+  let legalCache = [];
+  let pendingPromo = null;
+  let squareEls = new Array(64);
+  let pieceEls = new Map();
+
+  function newLiveGame() {
+    return { states: [initialState()], moves: [], ply: 0, result: null, saved: false };
+  }
+
+  function currentState() {
+    return mode === 'review' ? review.states[review.ply] : live.states[live.ply];
+  }
+
+  function buildSquares() {
+    squaresLayer.innerHTML = '';
+    squareEls = new Array(64);
+    for (let d = 0; d < 64; d++) {
+      const sq = flipped ? 63 - d : d;
+      const r = sq >> 3, c = sq & 7;
+      const div = document.createElement('div');
+      div.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      div.dataset.sq = sq;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      const ring = document.createElement('span');
+      ring.className = 'ring';
+      div.append(dot, ring);
+      squaresLayer.appendChild(div);
+      squareEls[sq] = div;
+    }
+    const filesEl = $('#fileLabels'), ranksEl = $('#rankLabels');
+    filesEl.innerHTML = '';
+    ranksEl.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const f = document.createElement('span');
+      f.textContent = FILES[flipped ? 7 - i : i];
+      filesEl.appendChild(f);
+      const rk = document.createElement('span');
+      rk.textContent = String(flipped ? i + 1 : 8 - i);
+      ranksEl.appendChild(rk);
+    }
+  }
+
+  function transformFor(sq) {
+    const d = flipped ? 63 - sq : sq;
+    return 'translate(' + (d & 7) * 100 + '%, ' + (d >> 3) * 100 + '%)';
+  }
+
+  function renderPieces(st, instant) {
+    if (instant) piecesLayer.classList.add('instant');
+    const seen = new Set();
+    for (let i = 0; i < 64; i++) {
+      const p = st.board[i];
+      if (!p) continue;
+      seen.add(p.id);
+      let el = pieceEls.get(p.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'piece ' + p.c;
+        el.textContent = GLYPH[p.t];
+        el.dataset.id = p.id;
+        el.style.transform = transformFor(i);
+        piecesLayer.appendChild(el);
+        pieceEls.set(p.id, el);
+      } else {
+        if (el.textContent !== GLYPH[p.t]) el.textContent = GLYPH[p.t];
+        if (!el.classList.contains(p.c)) {
+          el.classList.toggle('w', p.c === 'w');
+          el.classList.toggle('b', p.c === 'b');
+        }
+        el.style.transform = transformFor(i);
+      }
+    }
+    for (const [id, el] of Array.from(pieceEls)) {
+      if (!seen.has(id)) {
+        pieceEls.delete(id);
+        if (instant) {
+          el.remove();
+        } else {
+          el.classList.add('fading');
+          setTimeout(() => el.remove(), 260);
+        }
+      }
+    }
+    if (instant) {
+      void piecesLayer.offsetWidth;
+      piecesLayer.classList.remove('instant');
+    }
+  }
+
+  function clearPieces() {
+    pieceEls.clear();
+    piecesLayer.innerHTML = '';
+  }
+
+  function paintBoard(st) {
+    for (const el of squareEls) {
+      if (!el) continue;
+      el.classList.remove('last', 'sel', 'target', 'capture', 'check', 'own');
+    }
+    const ply = mode === 'review' ? review.ply : live.ply;
+    const shown = mode === 'review' ? review.record.moves : live.moves;
+    if (ply > 0 && shown[ply - 1]) {
+      mark(shown[ply - 1].from, 'last');
+      mark(shown[ply - 1].to, 'last');
+    }
+    if (mode === 'live' && selected != null) {
+      mark(selected, 'sel');
+      for (const mv of legalTargets) mark(mv.to, mv.captured ? 'capture' : 'target');
+    }
+    if (inCheck(st)) {
+      const k = findKing(st.board, st.turn);
+      if (k >= 0) mark(k, 'check');
+    }
+    if (mode === 'live' && !live.result) {
+      for (let i = 0; i < 64; i++) {
+        const p = st.board[i];
+        if (p && p.c === st.turn) mark(i, 'own');
+      }
+    }
+    function mark(sq, cls) {
+      const el = squareEls[sq];
+      if (el) el.classList.add(cls);
+    }
+  }
+
+  function renderMoves() {
+    const list = mode === 'review' ? review.record.moves : live.moves;
+    const ply = mode === 'review' ? review.ply : live.ply;
+    const box = $('#moves');
+    box.innerHTML = '';
+    if (!list.length) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'No moves yet.';
+      box.appendChild(e);
+      $('#moveMeta').textContent = '—';
+      return;
+    }
+    for (let i = 0; i < list.length; i += 2) {
+      const num = document.createElement('div');
+      num.className = 'mv-num';
+      num.textContent = (i / 2 + 1) + '.';
+      box.appendChild(num);
+      for (let j = 0; j < 2; j++) {
+        const m = list[i + j];
+        const cell = document.createElement('div');
+        cell.className = 'mv';
+        if (m) {
+          cell.textContent = m.san;
+          if (mode === 'review') {
+            cell.classList.add('click');
+            cell.dataset.ply = i + j + 1;
+          }
+          if (i + j + 1 === ply) cell.classList.add('current');
+        } else {
+          cell.classList.add('mv-empty');
+        }
+        box.appendChild(cell);
+      }
+    }
+    $('#moveMeta').textContent = mode === 'review'
+      ? Math.min(ply, list.length) + ' / ' + list.length
+      : Math.ceil(list.length / 2) + ' moves';
+    const cur = box.querySelector('.current');
+    if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderStatus(st) {
+    const main = $('#statusMain'), sub = $('#statusSub'), chip = $('#turnChip');
+    chip.className = 'turn-chip ' + st.turn;
+    if (mode === 'review') {
+      main.textContent = 'Reviewing game';
+      sub.textContent = review.record.result +
+        (review.record.reason ? ' · ' + review.record.reason : '');
+      return;
+    }
+    if (live.result) {
+      main.textContent = live.result.result;
+      sub.textContent = live.result.reason.charAt(0).toUpperCase() + live.result.reason.slice(1);
+      return;
+    }
+    main.textContent = (st.turn === 'w' ? 'White' : 'Black') + ' to move';
+    if (inCheck(st)) sub.textContent = 'Check!';
+    else {
+      const last = live.moves[live.ply - 1];
+      sub.textContent = last ? 'Last move: ' + last.san : 'White starts';
+    }
+  }
+
+  function updateButtons() {
+    const hasMoves = mode === 'live' && live.moves.length > 0;
+    $('#undoBtn').disabled = !hasMoves;
+    $('#saveBtn').disabled = !hasMoves;
+    $('#newBtn').disabled = false;
+    $('#flipBtn').disabled = false;
+  }
+
+  function render(instant) {
+    const st = currentState();
+    legalCache = legalMoves(st);
+    renderPieces(st, instant);
+    paintBoard(st);
+    renderMoves();
+    renderStatus(st);
+    updateButtons();
+  }
+
+  /* ======================= play ======================= */
+  function onSquare(sq) {
+    if (mode !== 'live' || live.result || pendingPromo) return;
+    const st = currentState();
+    const legal = legalMoves(st);
+
+    if (selected != null) {
+      if (sq === selected) {
+        selected = null;
+        legalTargets = [];
+        render();
+        return;
+      }
+      const cands = legal.filter(m => m.from === selected && m.to === sq);
+      if (cands.length) {
+        if (cands[0].promotion) openPromotion(cands);
+        else commit(cands[0], legal);
+        return;
+      }
+    }
+    const p = st.board[sq];
+    if (p && p.c === st.turn) {
+      selected = sq;
+      legalTargets = legal.filter(m => m.from === sq);
+    } else {
+      selected = null;
+      legalTargets = [];
+    }
+    render();
+  }
+
+  function commit(mv, legal) {
+    const st = currentState();
+    const legalNow = legal || legalMoves(st);
+    const san = toSAN(st, mv, legalNow);
+    const next = makeMove(st, mv);
+    live.states.push(next);
+    live.moves.push({ from: mv.from, to: mv.to, promotion: mv.promotion || null, san });
+    live.ply = live.states.length - 1;
+    selected = null;
+    legalTargets = [];
+
+    const oc = outcome(next);
+    if (oc.over) {
+      live.result = { result: oc.result, reason: oc.reason };
+      render();
+      finishGame();
+      return;
+    }
+    render();
+  }
+
+  function openPromotion(cands) {
+    pendingPromo = cands;
+    const color = cands[0].piece.c;
+    promoOptions.innerHTML = '';
+    for (const mv of cands) {
+      const btn = document.createElement('button');
+      btn.className = 'promo-btn';
+      const g = document.createElement('span');
+      g.className = 'glyph ' + color;
+      g.textContent = GLYPH[mv.promotion];
+      const label = document.createElement('span');
+      label.className = 'pl';
+      label.textContent = NAMES[mv.promotion];
+      btn.append(g, label);
+      btn.addEventListener('click', () => {
+        promoOverlay.hidden = true;
+        pendingPromo = null;
+        commit(mv);
+      });
+      promoOptions.appendChild(btn);
+    }
+    promoOverlay.hidden = false;
+  }
+
+  function closePromotion() {
+    promoOverlay.hidden = true;
+    pendingPromo = null;
+    selected = null;
+    legalTargets = [];
+    render();
+  }
+
+  function newGame() {
+    live = newLiveGame();
+    mode = 'live';
+    review = null;
+    selected = null;
+    legalTargets = [];
+    clearPieces();
+    $('#reviewBar').hidden = true;
+    render(true);
+  }
+
+  function undo() {
+    if (mode !== 'live' || live.moves.length === 0) return;
+    live.states.pop();
+    live.moves.pop();
+    live.ply = live.states.length - 1;
+    live.result = null;
+    live.saved = false;
+    selected = null;
+    legalTargets = [];
+    render();
+  }
+
+  function flipBoard() {
+    flipped = !flipped;
+    buildSquares();
+    render(true);
+  }
+
+  /* ======================= history storage ======================= */
+  function loadGames() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function persist(games) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(games)); } catch (e) { /* storage full or blocked */ }
+  }
+
+  function makeRecord(result, reason) {
+    return {
+      id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
+      date: Date.now(),
+      result: result,
+      reason: reason || null,
+      moves: live.moves.map(m => ({ from: m.from, to: m.to, promotion: m.promotion, san: m.san }))
+    };
+  }
+
+  function finishGame() {
+    if (live.saved) return;
+    live.saved = true;
+    const games = loadGames();
+    games.unshift(makeRecord(live.result.result, live.result.reason));
+    persist(games);
+    renderHistory();
+    toast('Game saved to history');
+  }
+
+  function saveCurrent() {
+    if (mode !== 'live' || live.moves.length === 0) return;
+    const games = loadGames();
+    const rec = makeRecord(live.result ? live.result.result : 'Unfinished',
+      live.result ? live.result.reason : 'unfinished');
+    games.unshift(rec);
+    persist(games);
+    live.saved = true;
+    renderHistory();
+    toast('Game saved to history');
+  }
+
+  function fmtDate(ts) {
+    try {
+      return new Date(ts).toLocaleString(undefined, {
+        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function renderHistory() {
+    const games = loadGames();
+    const box = $('#history');
+    box.innerHTML = '';
+    if (!games.length) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'Finished games are saved here. Open one any time to review it.';
+      box.appendChild(e);
+      return;
+    }
+    for (const g of games) {
+      const row = document.createElement('div');
+      row.className = 'game-row';
+
+      const info = document.createElement('div');
+      info.className = 'game-info';
+      const title = document.createElement('div');
+      title.className = 'game-result';
+      title.textContent = g.result || 'Unfinished';
+      if (g.reason) {
+        const reason = document.createElement('span');
+        reason.className = 'game-reason';
+        reason.textContent = ' · ' + g.reason;
+        title.appendChild(reason);
+      }
+      const date = document.createElement('div');
+      date.className = 'game-date';
+      date.textContent = fmtDate(g.date) + ' · ' + Math.ceil((g.moves ? g.moves.length : 0) / 2) + ' moves';
+      info.append(title, date);
+
+      const actions = document.createElement('div');
+      actions.className = 'game-actions';
+      const rev = document.createElement('button');
+      rev.className = 'mini';
+      rev.textContent = 'Review';
+      rev.dataset.act = 'review';
+      rev.dataset.id = g.id;
+      const del = document.createElement('button');
+      del.className = 'mini ghost';
+      del.textContent = 'Delete';
+      del.dataset.act = 'delete';
+      del.dataset.id = g.id;
+      actions.append(rev, del);
+
+      row.append(info, actions);
+      box.appendChild(row);
+    }
+  }
+
+  /* ======================= review ======================= */
+  function replay(rec) {
+    let st = initialState();
+    const states = [st];
+    for (const m of rec.moves) {
+      const legal = legalMoves(st);
+      const mv = legal.find(x =>
+        x.from === m.from && x.to === m.to && (x.promotion || null) === (m.promotion || null));
+      if (!mv) break;
+      st = makeMove(st, mv);
+      states.push(st);
+    }
+    return states;
+  }
+
+  function openReview(id) {
+    const rec = loadGames().find(g => g.id === id);
+    if (!rec) return;
+    mode = 'review';
+    selected = null;
+    legalTargets = [];
+    const states = replay(rec);
+    review = { record: rec, states: states, ply: 0 };
+    clearPieces();
+    $('#reviewBar').hidden = false;
+    render(true);
+    updateReviewBar();
+  }
+
+  function exitReview() {
+    mode = 'live';
+    review = null;
+    clearPieces();
+    $('#reviewBar').hidden = true;
+    render(true);
+  }
+
+  function updateReviewBar() {
+    if (!review) return;
+    const total = review.states.length - 1;
+    $('#reviewPos').textContent = review.ply + ' / ' + total;
+    const bar = $('#reviewBar');
+    bar.querySelector('[data-nav="first"]').disabled = review.ply === 0;
+    bar.querySelector('[data-nav="prev"]').disabled = review.ply === 0;
+    bar.querySelector('[data-nav="next"]').disabled = review.ply >= total;
+    bar.querySelector('[data-nav="last"]').disabled = review.ply >= total;
+  }
+
+  function stepReview(delta) {
+    if (!review) return;
+    review.ply = Math.max(0, Math.min(review.states.length - 1, review.ply + delta));
+    render();
+    updateReviewBar();
+  }
+
+  /* ======================= toast ======================= */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* ======================= events ======================= */
+  boardEl.addEventListener('click', e => {
+    if (e.target.closest('.sq')) onSquare(+e.target.closest('.sq').dataset.sq);
+  });
+
+  $('#moves').addEventListener('click', e => {
+    if (mode !== 'review') return;
+    const cell = e.target.closest('.mv[data-ply]');
+    if (!cell) return;
+    review.ply = +cell.dataset.ply;
+    render();
+    updateReviewBar();
+  });
+
+  $('#reviewBar').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-nav]');
+    if (!btn || !review) return;
+    const nav = btn.dataset.nav;
+    if (nav === 'exit') { exitReview(); return; }
+    if (nav === 'first') review.ply = 0;
+    else if (nav === 'last') review.ply = review.states.length - 1;
+    else stepReview(nav === 'prev' ? -1 : 1);
+    render();
+    updateReviewBar();
+  });
+
+  $('#history').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.dataset.act === 'review') {
+      openReview(id);
+    } else if (btn.dataset.act === 'delete') {
+      if (!confirm('Delete this game from history?')) return;
+      persist(loadGames().filter(g => g.id !== id));
+      if (mode === 'review' && review.record.id === id) exitReview();
+      renderHistory();
+    }
+  });
+
+  $('#clearBtn').addEventListener('click', () => {
+    if (!loadGames().length) return;
+    if (!confirm('Delete all saved games?')) return;
+    persist([]);
+    if (mode === 'review') exitReview();
+    renderHistory();
+  });
+
+  $('#newBtn').addEventListener('click', newGame);
+  $('#undoBtn').addEventListener('click', undo);
+  $('#flipBtn').addEventListener('click', flipBoard);
+  $('#saveBtn').addEventListener('click', saveCurrent);
+  promoOverlay.addEventListener('click', e => { if (e.target === promoOverlay) closePromotion(); });
+
+  document.addEventListener('keydown', e => {
+    if (mode !== 'review') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepReview(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepReview(1); }
+    else if (e.key === 'Escape') { exitReview(); }
+  });
+
+  const ro = new ResizeObserver(() => {
+    boardEl.style.setProperty('--sq', (boardEl.clientWidth / 8) + 'px');
+  });
+  ro.observe(boardEl);
+
+  /* ======================= boot ======================= */
+  buildSquares();
+  live = newLiveGame();
+  renderHistory();
+  render(true);
+})();
+</script>
+</body>
+</html>
