@@ -9,3 +9,4 @@ Play a game against it and try to win! or implement one into your project.
 
 > You can join my Discord server [here](https://discord.gg/T4AJdpS5dd). It is essentially a community server where you can chat and... chat and send us any feedback.
 coolerjohn also eats shit
+hello john here
