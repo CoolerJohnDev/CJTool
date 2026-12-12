@@ -1,8 +1,8 @@
 # Overview
-Under Maintenance
+Play Chess with everything you need. Whether facing an engine or another person, it is entirely free. Everything, including history, is saved locally so you can resume exactly where you left off. Built-in analysis (coming soon) and game reviews are available without paying anything. Want to try? Visit the website now!
 
 ## What can I do?
-Play a game against it and try to win! or implement one into your project. 
+Play a game against it and try to win
 
 ## First Launch
 ~~I have launched my very first website, which you may visit here. It is subject to change, and updates may occur periodically depending on whether I am lazy or not.~~ **Under Maintenance**
