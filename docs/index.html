@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Serif:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block" rel="stylesheet">
 <style>
   *{box-sizing:border-box}
   [hidden]{display:none !important}
@@ -147,8 +148,22 @@
     font:inherit;font-size:13.5px;font-weight:550;color:#dfe6f1;
     background:#1c2330;border:1px solid #2c3647;border-radius:9px;
     padding:8px 14px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
     transition:background .15s,border-color .15s,transform .08s,color .15s;
   }
+  /* Google Material Symbols icons */
+  .ms{font-family:'Material Symbols Outlined' !important;font-weight:normal;font-style:normal;
+    font-size:1.15em;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;
+    vertical-align:-.16em;white-space:nowrap;word-wrap:normal;direction:ltr;color:inherit;
+    -webkit-font-feature-settings:'liga';font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
+  .nav-btn .ms{font-size:17px;vertical-align:0}
+  .mini .ms{font-size:14px;vertical-align:-.12em}
+  .brand .ms{font-size:23px;vertical-align:0;color:#e9d8bd}
+  .hint .ms{font-size:15px;vertical-align:-.18em;margin-right:1px}
+  .card-head h2 .ms{font-size:15px;vertical-align:-.22em;margin-right:3px;color:#7d8a9e}
+  .clear-btn{display:inline-flex;align-items:center;gap:3px}
+  .clear-btn .ms{font-size:15px;vertical-align:0}
+  .seg button .ms{font-size:15px;vertical-align:-.12em;margin-right:1px}
   button:hover{background:#232c3c;border-color:#3a475c}
   button:active{transform:translateY(1px)}
   button:disabled{opacity:.4;cursor:default;transform:none}
@@ -192,6 +207,8 @@
   .game-date{font-size:11.5px;color:#6f7c90;margin-top:2px;font-variant-numeric:tabular-nums}
   .game-actions{display:flex;gap:5px;flex:none}
   .mini{padding:5px 9px;font-size:11.5px;border-radius:7px;background:#202836;border-color:#2c3647}
+  .mini.icon-only{padding:5px 7px}
+  .mini.icon-only .ms{font-size:16px;vertical-align:0}
   .mini.ghost{background:transparent;color:#96a2b5}
   .mini.ghost:hover{background:#2a2027;border-color:#4c3636;color:#f0cfcf}
   .clear-btn{background:transparent;border:none;color:#7d8a9e;font-size:11.5px;padding:2px 4px;border-radius:5px;cursor:pointer}
@@ -243,6 +260,11 @@
   @media (max-width:520px){
     .app{padding:16px 12px 40px}
     .hint{display:none}
+    .result-overlay{padding:12px}
+    .result-card{padding:16px 14px 15px}
+    .result-actions{gap:6px}
+    .result-actions button{font-size:12px;padding:7px 10px}
+    .result-actions .ms{font-size:14px}
     .controls{display:grid;grid-template-columns:1fr 1fr}
     .controls .grow{display:none}
     .controls button{padding:9px 10px}
@@ -252,8 +274,8 @@
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">♟</span> Chess</div>
-    <div class="hint">Saved on this device</div>
+    <div class="brand"><span class="ms mark">chess_pawn</span> Chess</div>
+    <div class="hint"><span class="ms">save</span> Saved on this device</div>
   </header>
 
   <main>
@@ -267,14 +289,14 @@
       </div>
 
       <div class="review-bar" id="reviewBar" hidden>
-        <b>Review</b>
-        <button class="nav-btn" data-nav="first" title="Start">⏮</button>
-        <button class="nav-btn" data-nav="prev" title="Previous move">◀</button>
+        <b><span class="ms">history</span> Review</b>
+        <button class="nav-btn" data-nav="first" title="Start" aria-label="Start"><span class="ms">first_page</span></button>
+        <button class="nav-btn" data-nav="prev" title="Previous move" aria-label="Previous move"><span class="ms">chevron_left</span></button>
         <span class="pos" id="reviewPos">0 / 0</span>
-        <button class="nav-btn" data-nav="next" title="Next move">▶</button>
-        <button class="nav-btn" data-nav="last" title="End">⏭</button>
+        <button class="nav-btn" data-nav="next" title="Next move" aria-label="Next move"><span class="ms">chevron_right</span></button>
+        <button class="nav-btn" data-nav="last" title="End" aria-label="End"><span class="ms">last_page</span></button>
         <span class="spacer"></span>
-        <button class="nav-btn exit" data-nav="exit">Exit review</button>
+        <button class="nav-btn exit" data-nav="exit"><span class="ms">close</span> Exit review</button>
       </div>
 
       <div class="board-grid">
@@ -296,8 +318,8 @@
               <div class="result-kicker" id="resultKicker">Checkmate</div>
               <div class="result-title" id="resultTitle">White wins</div>
               <div class="result-actions">
-                <button class="primary" id="resultNew">New game</button>
-                <button id="resultReview">Review game</button>
+                <button class="primary" id="resultNew"><span class="ms">refresh</span> New game</button>
+                <button id="resultReview"><span class="ms">history</span> Review game</button>
               </div>
             </div>
           </div>
@@ -307,21 +329,21 @@
       </div>
 
       <div class="controls">
-        <button class="primary" id="newBtn">New game</button>
-        <button id="undoBtn">Undo</button>
-        <button id="flipBtn">Flip board</button>
+        <button class="primary" id="newBtn"><span class="ms">refresh</span> New game</button>
+        <button id="undoBtn"><span class="ms">undo</span> Undo</button>
+        <button id="flipBtn"><span class="ms">swap_vert</span> Flip board</button>
         <span class="grow"></span>
-        <button id="saveBtn">Save game</button>
+        <button id="saveBtn"><span class="ms">save</span> Save game</button>
       </div>
     </section>
 
     <aside class="panel">
       <section class="card">
-        <div class="card-head"><h2>Opponent</h2><span class="meta" id="engineState">Two players</span></div>
+        <div class="card-head"><h2><span class="ms">smart_toy</span>Opponent</h2><span class="meta" id="engineState">Two players</span></div>
         <div class="engine-body">
           <div class="seg" id="modeSeg">
-            <button type="button" data-opp="local" class="on">Two players</button>
-            <button type="button" data-opp="engine">Engine</button>
+            <button type="button" data-opp="local" class="on"><span class="ms">group</span> Two players</button>
+            <button type="button" data-opp="engine"><span class="ms">memory</span> Engine</button>
           </div>
           <div class="engine-settings" id="engineSettings" hidden>
             <label class="elo-row" for="eloRange">
@@ -334,11 +356,11 @@
         </div>
       </section>
       <section class="card">
-        <div class="card-head"><h2>Moves</h2><span class="meta" id="moveMeta">—</span></div>
+        <div class="card-head"><h2><span class="ms">format_list_numbered</span>Moves</h2><span class="meta" id="moveMeta">—</span></div>
         <div class="moves" id="moves"></div>
       </section>
       <section class="card">
-        <div class="card-head"><h2>History</h2><button class="clear-btn" id="clearBtn">Clear</button></div>
+        <div class="card-head"><h2><span class="ms">history</span>History</h2><button class="clear-btn" id="clearBtn"><span class="ms">delete_sweep</span>Clear</button></div>
         <div class="history" id="history"></div>
       </section>
     </aside>
@@ -1368,6 +1390,13 @@
     }
   }
 
+  function icon(name) {
+    const s = document.createElement('span');
+    s.className = 'ms';
+    s.textContent = name;
+    return s;
+  }
+
   function renderHistory() {
     const games = loadGames();
     const box = $('#history');
@@ -1402,13 +1431,17 @@
       const actions = document.createElement('div');
       actions.className = 'game-actions';
       const rev = document.createElement('button');
-      rev.className = 'mini';
-      rev.textContent = 'Review';
+      rev.className = 'mini icon-only';
+      rev.append(icon('visibility'));
+      rev.title = 'Review game';
+      rev.setAttribute('aria-label', 'Review game');
       rev.dataset.act = 'review';
       rev.dataset.id = g.id;
       const del = document.createElement('button');
-      del.className = 'mini ghost';
-      del.textContent = 'Delete';
+      del.className = 'mini ghost icon-only';
+      del.append(icon('delete'));
+      del.title = 'Delete game';
+      del.setAttribute('aria-label', 'Delete game');
       del.dataset.act = 'delete';
       del.dataset.id = g.id;
       actions.append(rev, del);
