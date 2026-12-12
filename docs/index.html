@@ -102,7 +102,10 @@
   .sq.own{cursor:pointer}
   .sq.review{cursor:default}
 
-  .pieces{position:absolute;inset:0;pointer-events:none}
+  .threat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+  .threat line{stroke:rgba(218,38,38,.55);stroke-width:.17;stroke-linecap:round}
+
+  .pieces{position:absolute;inset:0;pointer-events:none;z-index:2}
   .piece{
     position:absolute;top:0;left:0;width:12.5%;height:12.5%;
     display:flex;align-items:center;justify-content:center;
@@ -118,6 +121,25 @@
   .piece.b{color:#2a2118;text-shadow:0 1px 2px rgba(0,0,0,.28)}
   .piece img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;
     filter:drop-shadow(0 2px 3px rgba(0,0,0,.32))}
+
+  /* ---------- result overlay ---------- */
+  .result-overlay{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;
+    background:radial-gradient(circle at 50% 45%, rgba(8,12,18,.5), rgba(8,12,18,.84));
+    backdrop-filter:blur(2px);animation:fadeIn .22s ease;overflow:hidden}
+  .result-card{position:relative;z-index:2;text-align:center;padding:20px 22px 18px;
+    background:linear-gradient(180deg,#1a212c,#121821);border:1px solid #2f3a4c;border-radius:16px;
+    box-shadow:0 30px 60px -24px rgba(0,0,0,.95);animation:pop .3s cubic-bezier(.2,1.15,.4,1)}
+  .result-kicker{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#93a0b4;margin-bottom:6px}
+  .result-title{font-size:clamp(22px,6vw,34px);font-weight:700;letter-spacing:.01em;color:#f2f6ff;margin-bottom:14px;line-height:1.15}
+  .result-overlay[data-out="win"] .result-title{color:#a9f0cd;text-shadow:0 0 26px rgba(96,196,152,.4)}
+  .result-overlay[data-out="lose"] .result-title{color:#ffc4c4;text-shadow:0 0 26px rgba(214,58,58,.4)}
+  .result-overlay[data-out="draw"] .result-title{color:#e4dcc8}
+  .result-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .result-actions button{font-size:13px;padding:8px 13px}
+  .confetti{position:absolute;inset:0;z-index:1; pointer-events:none}
+  .confetti span{position:absolute;top:-10%;left:var(--x);width:7px;height:12px;border-radius:2px;
+    background:var(--c);opacity:.85;animation:fall var(--t) linear var(--delay) infinite}
+  @keyframes fall{0%{top:-10%;transform:rotate(0)}100%{top:110%;transform:rotate(720deg)}}
 
   /* ---------- controls ---------- */
   .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -259,7 +281,26 @@
         <div class="rank-labels" id="rankLabels"></div>
         <div class="board" id="board">
           <div class="squares" id="squares"></div>
+          <svg class="threat" id="threatLayer" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="threatHead" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="2.4" markerHeight="2.4" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="rgba(218,38,38,.55)"></path>
+              </marker>
+            </defs>
+          </svg>
           <div class="pieces" id="pieces"></div>
+          <div class="result-overlay" id="resultOverlay" hidden>
+            <div class="confetti" id="confetti" aria-hidden="true"></div>
+            <div class="result-card">
+              <div class="result-kicker" id="resultKicker">Checkmate</div>
+              <div class="result-title" id="resultTitle">White wins</div>
+              <div class="result-actions">
+                <button class="primary" id="resultNew">New game</button>
+                <button id="resultReview">Review game</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="corner"></div>
         <div class="file-labels" id="fileLabels"></div>
@@ -398,8 +439,9 @@
   const BISH_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
   const KNIGHT_DIRS = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
 
-  function isAttacked(board, target, by) {
-    const r = target >> 3, c = target & 7;
+  // Returns the squares of the pieces of color `by` that attack `target`.
+  function attackersOf(board, target, by) {
+    const r = target >> 3, c = target & 7, out = [];
 
     // pawns
     const pr = by === 'w' ? r + 1 : r - 1;
@@ -407,7 +449,7 @@
       const pc = c + dc;
       if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8) {
         const p = board[pr * 8 + pc];
-        if (p && p.c === by && p.t === 'p') return true;
+        if (p && p.c === by && p.t === 'p') out.push(pr * 8 + pc);
       }
     }
     // knights
@@ -415,7 +457,7 @@
       const rr = r + dr, cc = c + dc;
       if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
       const p = board[rr * 8 + cc];
-      if (p && p.c === by && p.t === 'n') return true;
+      if (p && p.c === by && p.t === 'n') out.push(rr * 8 + cc);
     }
     // king
     for (let dr = -1; dr <= 1; dr++) {
@@ -424,7 +466,7 @@
         const rr = r + dr, cc = c + dc;
         if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
         const p = board[rr * 8 + cc];
-        if (p && p.c === by && p.t === 'k') return true;
+        if (p && p.c === by && p.t === 'k') out.push(rr * 8 + cc);
       }
     }
     // sliders
@@ -434,15 +476,20 @@
         while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
           const p = board[rr * 8 + cc];
           if (p) {
-            if (p.c === by && types.indexOf(p.t) !== -1) return true;
+            if (p.c === by && types.indexOf(p.t) !== -1) out.push(rr * 8 + cc);
             break;
           }
           rr += dr; cc += dc;
         }
       }
-      return false;
     };
-    return scan(ROOK_DIRS, ['r', 'q']) || scan(BISH_DIRS, ['b', 'q']);
+    scan(ROOK_DIRS, ['r', 'q']);
+    scan(BISH_DIRS, ['b', 'q']);
+    return out;
+  }
+
+  function isAttacked(board, target, by) {
+    return attackersOf(board, target, by).length > 0;
   }
 
   function findKing(board, color) {
@@ -699,7 +746,7 @@
   let engineElo = 1800;
 
   function newLiveGame() {
-    return { states: [initialState()], moves: [], ply: 0, result: null, saved: false };
+    return { states: [initialState()], moves: [], ply: 0, result: null, saved: false, recordId: null };
   }
 
   function algToSq(a) {
@@ -952,6 +999,7 @@
       const k = findKing(st.board, st.turn);
       if (k >= 0) mark(k, 'check');
     }
+    drawThreats(st);
     if (mode === 'live' && !live.result && !(opponent === 'engine' && st.turn === ENGINE_COLOR)) {
       for (let i = 0; i < 64; i++) {
         const p = st.board[i];
@@ -961,6 +1009,35 @@
     function mark(sq, cls) {
       const el = squareEls[sq];
       if (el) el.classList.add(cls);
+    }
+  }
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function centerOf(sq) {
+    const d = flipped ? 63 - sq : sq;
+    return { x: (d & 7) + 0.5, y: (d >> 3) + 0.5 };
+  }
+
+  // Draw a thick red arrow from each checking piece to the king.
+  function drawThreats(st) {
+    const svg = $('#threatLayer');
+    for (const line of svg.querySelectorAll('line')) line.remove();
+    if (!inCheck(st)) return;
+    const k = findKing(st.board, st.turn);
+    if (k < 0) return;
+    const king = centerOf(k);
+    for (const attacker of attackersOf(st.board, k, other(st.turn))) {
+      const from = centerOf(attacker);
+      const dx = king.x - from.x, dy = king.y - from.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', from.x);
+      line.setAttribute('y1', from.y);
+      line.setAttribute('x2', king.x - (dx / len) * 0.24);
+      line.setAttribute('y2', king.y - (dy / len) * 0.24);
+      line.setAttribute('marker-end', 'url(#threatHead)');
+      svg.appendChild(line);
     }
   }
 
@@ -1047,6 +1124,65 @@
     renderMoves();
     renderStatus(st);
     updateButtons();
+    syncResultOverlay();
+  }
+
+  /* ======================= result overlay ======================= */
+  const CONFETTI_COLORS = {
+    win: ['#5ec89a', '#e9d8bd', '#8fd3ff', '#f2c14e', '#f7f2e6'],
+    lose: ['#d95a5a', '#c9a0a0', '#8a4a4a', '#e9d8bd'],
+    draw: ['#b8c4d6', '#e4dcc8', '#8fd3ff']
+  };
+  let resultKey = '';
+
+  function buildConfetti(kind, count) {
+    const box = $('#confetti');
+    box.innerHTML = '';
+    const colors = CONFETTI_COLORS[kind] || CONFETTI_COLORS.draw;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('span');
+      bit.style.setProperty('--x', (Math.random() * 98).toFixed(1) + '%');
+      bit.style.setProperty('--c', colors[i % colors.length]);
+      bit.style.setProperty('--t', (2.6 + Math.random() * 2.4).toFixed(2) + 's');
+      bit.style.setProperty('--delay', (-Math.random() * 5).toFixed(2) + 's');
+      bit.style.width = (5 + Math.random() * 5).toFixed(0) + 'px';
+      bit.style.height = (9 + Math.random() * 7).toFixed(0) + 'px';
+      box.appendChild(bit);
+    }
+  }
+
+  // Shows the win, loss or draw panel over the board. Hides in review mode.
+  function syncResultOverlay() {
+    const ov = $('#resultOverlay');
+    if (mode !== 'live' || !live || !live.result) {
+      if (!ov.hidden) ov.hidden = true;
+      resultKey = '';
+      return;
+    }
+    const res = live.result.result;
+    const reason = live.result.reason || '';
+    const key = res + '|' + reason + '|' + opponent;
+    if (key === resultKey) {
+      ov.hidden = false;
+      return;
+    }
+    resultKey = key;
+    let kind = 'draw';
+    let title = res;
+    if (res !== 'Draw') {
+      const whiteWins = res.indexOf('White') === 0;
+      if (opponent === 'engine') {
+        kind = whiteWins ? 'win' : 'lose';
+        title = whiteWins ? 'You win' : 'You lose';
+      } else {
+        kind = 'win';
+      }
+    }
+    ov.dataset.out = kind;
+    $('#resultTitle').textContent = title;
+    $('#resultKicker').textContent = reason || 'Game over';
+    buildConfetti(kind, kind === 'draw' ? 10 : 20);
+    ov.hidden = false;
   }
 
   /* ======================= play ======================= */
@@ -1201,7 +1337,9 @@
     if (live.saved) return;
     live.saved = true;
     const games = loadGames();
-    games.unshift(makeRecord(live.result.result, live.result.reason));
+    const rec = makeRecord(live.result.result, live.result.reason);
+    live.recordId = rec.id;
+    games.unshift(rec);
     persist(games);
     renderHistory();
     toast('Game saved to history');
@@ -1212,6 +1350,7 @@
     const games = loadGames();
     const rec = makeRecord(live.result ? live.result.result : 'Unfinished',
       live.result ? live.result.reason : 'unfinished');
+    live.recordId = rec.id;
     games.unshift(rec);
     persist(games);
     live.saved = true;
@@ -1405,6 +1544,13 @@
       engine.postMessage('setoption name UCI_LimitStrength value true');
       engine.postMessage('setoption name UCI_Elo value ' + engineElo);
     }
+  });
+
+  $('#resultNew').addEventListener('click', newGame);
+
+  $('#resultReview').addEventListener('click', () => {
+    if (mode === 'live' && live.recordId) openReview(live.recordId);
+    else toast('This game is not saved yet');
   });
 
   $('#newBtn').addEventListener('click', newGame);
