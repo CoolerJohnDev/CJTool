@@ -175,6 +175,18 @@
   .clear-btn{background:transparent;border:none;color:#7d8a9e;font-size:11.5px;padding:2px 4px;border-radius:5px;cursor:pointer}
   .clear-btn:hover{color:#e2e9f4;background:#202836}
 
+  /* ---------- opponent ---------- */
+  .engine-body{padding:10px 12px 12px;display:grid;gap:10px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#10161f;border:1px solid #242c39;border-radius:9px;padding:3px}
+  .seg button{background:transparent;border:none;border-radius:7px;padding:7px 8px;font-size:12.5px;color:#93a0b4}
+  .seg button:hover{background:#1d2634;color:#dbe3ef}
+  .seg button.on{background:#2c6f52;color:#eafff5}
+  .engine-settings{display:grid;gap:6px}
+  .elo-row{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:#93a0b4}
+  .elo-row b{font-size:13px;color:#e7ecf5;font-variant-numeric:tabular-nums}
+  #eloRange{width:100%;accent-color:#3a8a67;margin:0}
+  .elo-note{font-size:11.5px;color:#6f7c90;line-height:1.45}
+
   /* ---------- promotion ---------- */
   .overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
     background:rgba(6,9,14,.66);backdrop-filter:blur(3px);animation:fadeIn .14s ease}
@@ -219,7 +231,7 @@
 <div class="app">
   <header class="top">
     <div class="brand"><span class="mark">♟</span> Chess</div>
-    <div class="hint">Play both sides · saved on this device</div>
+    <div class="hint">Saved on this device</div>
   </header>
 
   <main>
@@ -263,6 +275,23 @@
     </section>
 
     <aside class="panel">
+      <section class="card">
+        <div class="card-head"><h2>Opponent</h2><span class="meta" id="engineState">Two players</span></div>
+        <div class="engine-body">
+          <div class="seg" id="modeSeg">
+            <button type="button" data-opp="local" class="on">Two players</button>
+            <button type="button" data-opp="engine">Engine</button>
+          </div>
+          <div class="engine-settings" id="engineSettings" hidden>
+            <label class="elo-row" for="eloRange">
+              <span>Engine strength</span><b id="eloValue">1800</b>
+            </label>
+            <input type="range" id="eloRange" min="1320" max="3190" step="10" value="1800"
+              aria-label="Engine ELO">
+            <div class="elo-note">You play White. Stockfish plays Black. Lower ELO makes it weaker.</div>
+          </div>
+        </div>
+      </section>
       <section class="card">
         <div class="card-head"><h2>Moves</h2><span class="meta" id="moveMeta">—</span></div>
         <div class="moves" id="moves"></div>
@@ -655,8 +684,146 @@
   let squareEls = new Array(64);
   let pieceEls = new Map();
 
+  /* ======================= engine opponent ======================= */
+  const ENGINE_COLOR = 'b';       // the engine plays Black
+  const ENGINE_URL = 'engine/stockfish.js';
+  let opponent = 'local';          // 'local' | 'engine'
+  let engine = null;
+  let engineReady = false;
+  let engineFailed = false;
+  let engineThinking = false;
+  let engineToken = 0;
+  let engineSearchToken = 0;
+  let engineElo = 1800;
+
   function newLiveGame() {
     return { states: [initialState()], moves: [], ply: 0, result: null, saved: false };
+  }
+
+  function algToSq(a) {
+    return (8 - (+a[1])) * 8 + FILES.indexOf(a[0]);
+  }
+
+  function moveToUci(m) {
+    return sqName(m.from) + sqName(m.to) + (m.promotion || '');
+  }
+
+  function engineToMove() {
+    return mode === 'live' && opponent === 'engine' && live && !live.result &&
+      currentState().turn === ENGINE_COLOR;
+  }
+
+  function setEngineLabel(text) {
+    const el = $('#engineState');
+    if (el) el.textContent = text;
+  }
+
+  function engineIdleLabel() {
+    if (opponent === 'local') { setEngineLabel('Two players'); return; }
+    if (engineFailed) { setEngineLabel('Unavailable'); return; }
+    if (!engineReady) { setEngineLabel('Loading\u2026'); return; }
+    setEngineLabel(engineThinking ? 'Thinking\u2026' : 'Stockfish 17.1');
+  }
+
+  function ensureEngine() {
+    if (engine || engineFailed) return;
+    setEngineLabel('Loading\u2026');
+    try {
+      engine = new Worker(ENGINE_URL);
+    } catch (e) {
+      engineFailed = true;
+      engineIdleLabel();
+      return;
+    }
+    engine.onmessage = ev => handleEngineLine(String(ev.data));
+    engine.onerror = () => {
+      engineFailed = true;
+      engineReady = false;
+      engineThinking = false;
+      engineIdleLabel();
+      toast('Engine could not load');
+      render();
+    };
+    engine.postMessage('uci');
+  }
+
+  function handleEngineLine(line) {
+    if (line === 'uciok') {
+      engine.postMessage('setoption name UCI_LimitStrength value true');
+      engine.postMessage('setoption name UCI_Elo value ' + engineElo);
+      engine.postMessage('setoption name Threads value 1');
+      engine.postMessage('setoption name Hash value 16');
+      engine.postMessage('isready');
+      return;
+    }
+    if (line === 'readyok') {
+      engineReady = true;
+      engineIdleLabel();
+      maybeEngineMove();
+      render();
+      return;
+    }
+    if (line.indexOf('bestmove') === 0) {
+      const stale = engineSearchToken !== engineToken;
+      const alg = line.split(/\s+/)[1] || '';
+      engineThinking = false;
+      engineIdleLabel();
+      if (stale) return;   // search was cancelled
+      if (!engineToMove()) { render(); return; }
+      applyEngineMove(alg);
+    }
+  }
+
+  function applyEngineMove(alg) {
+    if (!alg || alg === '(none)') return;
+    const from = algToSq(alg.slice(0, 2));
+    const to = algToSq(alg.slice(2, 4));
+    const promo = alg.length > 4 ? alg[4].toLowerCase() : null;
+    const mv = legalMoves(currentState()).find(m =>
+      m.from === from && m.to === to && (m.promotion || null) === promo);
+    if (mv) commit(mv);
+    else render();
+  }
+
+  function maybeEngineMove() {
+    if (engineThinking || !engineToMove()) return;
+    if (!engine || engineFailed) { ensureEngine(); return; }
+    if (!engineReady) return;
+    engineThinking = true;
+    engineToken += 1;
+    engineSearchToken = engineToken;
+    setEngineLabel('Thinking\u2026');
+    const history = live.moves.map(moveToUci).join(' ');
+    engine.postMessage('ucinewgame');
+    engine.postMessage('position startpos' + (history ? ' moves ' + history : ''));
+    engine.postMessage('setoption name UCI_LimitStrength value true');
+    engine.postMessage('setoption name UCI_Elo value ' + engineElo);
+    engine.postMessage('go movetime ' + (engineElo >= 2600 ? 1200 : 900));
+    render();
+  }
+
+  function cancelEngineSearch() {
+    if (!engineThinking) return;
+    engineToken += 1;
+    engineThinking = false;
+    if (engine) engine.postMessage('stop');
+    setEngineLabel(engineReady ? 'Stockfish 17.1' : 'Loading\u2026');
+  }
+
+  function setOpponent(next) {
+    if (next === opponent) return;
+    opponent = next;
+    cancelEngineSearch();
+    selected = null;
+    legalTargets = [];
+    for (const btn of $('#modeSeg').querySelectorAll('button')) {
+      btn.classList.toggle('on', btn.dataset.opp === opponent);
+    }
+    $('#engineSettings').hidden = opponent !== 'engine';
+    if (opponent === 'engine') ensureEngine();
+    engineIdleLabel();
+    render();
+    maybeEngineMove();
   }
 
   function currentState() {
@@ -765,7 +932,7 @@
       const k = findKing(st.board, st.turn);
       if (k >= 0) mark(k, 'check');
     }
-    if (mode === 'live' && !live.result) {
+    if (mode === 'live' && !live.result && !(opponent === 'engine' && st.turn === ENGINE_COLOR)) {
       for (let i = 0; i < 64; i++) {
         const p = st.board[i];
         if (p && p.c === st.turn) mark(i, 'own');
@@ -812,9 +979,10 @@
         box.appendChild(cell);
       }
     }
+    const full = Math.ceil(list.length / 2);
     $('#moveMeta').textContent = mode === 'review'
       ? Math.min(ply, list.length) + ' / ' + list.length
-      : Math.ceil(list.length / 2) + ' moves';
+      : full + (full === 1 ? ' move' : ' moves');
     const cur = box.querySelector('.current');
     if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
@@ -833,8 +1001,10 @@
       sub.textContent = live.result.reason.charAt(0).toUpperCase() + live.result.reason.slice(1);
       return;
     }
-    main.textContent = (st.turn === 'w' ? 'White' : 'Black') + ' to move';
-    if (inCheck(st)) sub.textContent = 'Check!';
+    main.textContent = (opponent === 'engine' && st.turn === ENGINE_COLOR ? 'Stockfish' : (st.turn === 'w' ? 'White' : 'Black')) + ' to move';
+    if (opponent === 'engine' && st.turn === ENGINE_COLOR && (engineThinking || !engineReady)) {
+      sub.textContent = engineFailed ? 'Engine unavailable' : (!engineReady ? 'Loading engine\u2026' : 'Thinking\u2026');
+    } else if (inCheck(st)) sub.textContent = 'Check!';
     else {
       const last = live.moves[live.ply - 1];
       sub.textContent = last ? 'Last move: ' + last.san : 'White starts';
@@ -863,6 +1033,7 @@
   function onSquare(sq) {
     if (mode !== 'live' || live.result || pendingPromo) return;
     const st = currentState();
+    if (opponent === 'engine' && (engineThinking || st.turn === ENGINE_COLOR)) return;
     const legal = legalMoves(st);
 
     if (selected != null) {
@@ -909,6 +1080,7 @@
       return;
     }
     render();
+    maybeEngineMove();
   }
 
   function openPromotion(cands) {
@@ -945,6 +1117,7 @@
   }
 
   function newGame() {
+    cancelEngineSearch();
     live = newLiveGame();
     mode = 'live';
     review = null;
@@ -957,8 +1130,14 @@
 
   function undo() {
     if (mode !== 'live' || live.moves.length === 0) return;
+    cancelEngineSearch();
     live.states.pop();
     live.moves.pop();
+    if (opponent === 'engine' && live.states.length > 1 &&
+        live.states[live.states.length - 1].turn === ENGINE_COLOR) {
+      live.states.pop();
+      live.moves.pop();
+    }
     live.ply = live.states.length - 1;
     live.result = null;
     live.saved = false;
@@ -1115,6 +1294,7 @@
     clearPieces();
     $('#reviewBar').hidden = true;
     render(true);
+    maybeEngineMove();
   }
 
   function updateReviewBar() {
@@ -1191,6 +1371,20 @@
     persist([]);
     if (mode === 'review') exitReview();
     renderHistory();
+  });
+
+  $('#modeSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-opp]');
+    if (btn) setOpponent(btn.dataset.opp);
+  });
+
+  $('#eloRange').addEventListener('input', e => {
+    engineElo = +e.target.value;
+    $('#eloValue').textContent = engineElo;
+    if (engine && engineReady) {
+      engine.postMessage('setoption name UCI_LimitStrength value true');
+      engine.postMessage('setoption name UCI_Elo value ' + engineElo);
+    }
   });
 
   $('#newBtn').addEventListener('click', newGame);
