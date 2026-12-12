@@ -10,3 +10,6 @@ Play a game against it and try to win
 > You can join my Discord server [here](https://discord.gg/T4AJdpS5dd). It is essentially a community server where you can chat and... chat and send us any feedback.
 coolerjohn also eats shit
 hello john here
+
+## Note
+As a nonprofit organization, we will never implement a paywall for any service. Should anyone suggest that you pay for access, please be aware that our project remains entirely free; while you may donate to support it, we will never compel you to use the website.
