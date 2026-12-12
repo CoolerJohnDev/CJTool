@@ -54,6 +54,26 @@
   #statusMain{font-size:14.5px;font-weight:600;letter-spacing:.01em}
   #statusSub{font-size:12.5px;color:#8b96a9;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+  /* ---------- coach ---------- */
+  .coach-bar{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .coach-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;
+    border:2px solid #6f9352;background:#10161f;box-shadow:0 8px 18px -10px rgba(0,0,0,.9)}
+  .coach-bubble{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;
+    justify-content:center;min-height:46px;padding:7px 12px 8px;
+    background:linear-gradient(180deg,#1a212c,#161c25);border:1px solid #2b3446;border-radius:12px}
+  .coach-bubble::before{content:'';position:absolute;left:-5px;top:17px;width:9px;height:9px;
+    background:#1a212c;border-left:1px solid #2b3446;border-bottom:1px solid #2b3446;transform:rotate(45deg)}
+  .coach-tag{align-self:flex-start;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    font-weight:650;color:#9fb0c6;background:#202a38;border:1px solid #2f3b4e;border-radius:999px;padding:1px 7px}
+  .coach-line{font-size:12.8px;line-height:1.45;color:#dde5f1}
+  .coach-bar[data-kind="best"] .coach-tag,
+  .coach-bar[data-kind="brilliant"] .coach-tag{color:#b6f2d8;background:#1c3a2e;border-color:#2f6a52}
+  .coach-bar[data-kind="excellent"] .coach-tag,
+  .coach-bar[data-kind="good"] .coach-tag{color:#cfe3ff;background:#1d2b40;border-color:#31496a}
+  .coach-bar[data-kind="inaccuracy"] .coach-tag{color:#f6e3b0;background:#3a3220;border-color:#6b5a2c}
+  .coach-bar[data-kind="mistake"] .coach-tag{color:#ffd2b0;background:#3d2a1c;border-color:#6d4a2c}
+  .coach-bar[data-kind="blunder"] .coach-tag{color:#ffc9c9;background:#3d2020;border-color:#6d3434}
+
   /* ---------- review bar ---------- */
   .review-bar{
     display:flex;align-items:center;gap:6px;flex-wrap:wrap;
@@ -62,6 +82,8 @@
   }
   .review-bar b{font-size:12.5px;font-weight:600;color:#a9b6cb;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
   .review-bar .pos{font-size:12.5px;color:#cfd8e6;font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+  .review-bar .best{font-size:12px;color:#a9c7e8;font-variant-numeric:tabular-nums;white-space:nowrap;
+    background:#1d2735;border:1px solid #2d3a4d;border-radius:999px;padding:2px 9px}
   .review-bar .spacer{flex:1}
   .nav-btn{
     background:#232c3b;border:1px solid #334055;color:#dbe3ef;border-radius:7px;
@@ -75,7 +97,7 @@
   /* ---------- board ---------- */
   .board-grid{display:grid;grid-template-columns:16px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 16px;gap:6px}
   .rank-labels{grid-area:1/1;display:grid;grid-template-rows:repeat(8,1fr);align-items:center;justify-items:center}
-  .rank-labels span,.file-labels span{font-size:10.5px;color:#6e7a8e;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .rank-labels span,.file-labels span{font-size:10.5px;color:#7f9f60;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .file-labels{grid-area:2/2;display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
   .board-grid .corner{grid-area:2/1}
   .board{
@@ -84,16 +106,16 @@
   }
   .squares{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
   .sq{position:relative;transition:background-color .16s ease}
-  .sq.light{background:#f0d9b5}
-  .sq.dark{background:#b58863}
+  .sq.light{background:#edf0d5}
+  .sq.dark{background:#6f9352}
   .sq::before{content:'';position:absolute;inset:0;background:transparent;transition:background-color .16s ease}
-  .sq.last::before{background:rgba(255,206,84,.42)}
-  .sq.sel::before{background:rgba(96,196,152,.55)}
+  .sq.last::before{background:rgba(255,212,64,.42)}
+  .sq.sel::before{background:rgba(52,104,190,.42)}
   .sq .dot{position:absolute;left:50%;top:50%;width:28%;height:28%;border-radius:50%;
-    transform:translate(-50%,-50%) scale(.2);background:rgba(43,32,22,.30);opacity:0;
+    transform:translate(-50%,-50%) scale(.2);background:rgba(26,42,22,.32);opacity:0;
     transition:transform .16s cubic-bezier(.3,1.4,.5,1), opacity .14s ease;pointer-events:none}
   .sq.target .dot{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  .sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(43,32,22,.28);
+  .sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(26,42,22,.30);
     opacity:0;transform:scale(1.08);transition:transform .16s ease,opacity .14s ease;pointer-events:none}
   .sq.capture .ring{opacity:1;transform:scale(1)}
   .sq.check::after{content:'';position:absolute;inset:0;
@@ -216,14 +238,20 @@
 
   /* ---------- opponent ---------- */
   .engine-body{padding:10px 12px 12px;display:grid;gap:10px}
-  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#10161f;border:1px solid #242c39;border-radius:9px;padding:3px}
-  .seg button{background:transparent;border:none;border-radius:7px;padding:7px 8px;font-size:12.5px;color:#93a0b4}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#10161f;border:1px solid #242c39;border-radius:9px;padding:3px}
+  .seg button{background:transparent;border:none;border-radius:7px;padding:7px 4px;font-size:11.8px;color:#93a0b4;gap:4px;white-space:nowrap}
   .seg button:hover{background:#1d2634;color:#dbe3ef}
   .seg button.on{background:#2c6f52;color:#eafff5}
   .engine-settings{display:grid;gap:6px}
   .elo-row{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:#93a0b4}
   .elo-row b{font-size:13px;color:#e7ecf5;font-variant-numeric:tabular-nums}
-  #eloRange{width:100%;accent-color:#3a8a67;margin:0}
+  .elo-row label{font-size:12px;color:#93a0b4}
+  select#levelSel{font:inherit;font-size:12.5px;font-weight:500;color:#dfe6f1;background:#10161f;
+    border:1px solid #2c3647;border-radius:8px;padding:7px 9px;width:100%;cursor:pointer;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#8b96a9 50%),linear-gradient(135deg,#8b96a9 50%,transparent 50%);
+    background-position:calc(100% - 16px) 51%,calc(100% - 11px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  select#levelSel:hover{border-color:#3a475c}
+  select#levelSel:focus{outline:2px solid #3a8a67;outline-offset:1px}
   .elo-note{font-size:11.5px;color:#6f7c90;line-height:1.45}
 
   /* ---------- promotion ---------- */
@@ -260,6 +288,9 @@
   @media (max-width:520px){
     .app{padding:16px 12px 40px}
     .hint{display:none}
+    .coach-avatar{width:38px;height:38px}
+    .coach-bubble{min-height:38px;padding:6px 10px 7px}
+    .coach-line{font-size:12.2px}
     .result-overlay{padding:12px}
     .result-card{padding:16px 14px 15px}
     .result-actions{gap:6px}
@@ -288,6 +319,14 @@
         </div>
       </div>
 
+      <div class="coach-bar" id="coachBar" hidden>
+        <img class="coach-avatar" src="IMG_7936.png" alt="Coach" draggable="false">
+        <div class="coach-bubble">
+          <span class="coach-tag" id="coachTag" hidden>Coach</span>
+          <div class="coach-line" id="coachText">Hello! Make a move and I will tell you what I think.</div>
+        </div>
+      </div>
+
       <div class="review-bar" id="reviewBar" hidden>
         <b><span class="ms">history</span> Review</b>
         <button class="nav-btn" data-nav="first" title="Start" aria-label="Start"><span class="ms">first_page</span></button>
@@ -295,6 +334,7 @@
         <span class="pos" id="reviewPos">0 / 0</span>
         <button class="nav-btn" data-nav="next" title="Next move" aria-label="Next move"><span class="ms">chevron_right</span></button>
         <button class="nav-btn" data-nav="last" title="End" aria-label="End"><span class="ms">last_page</span></button>
+        <span class="best" id="reviewBest" hidden></span>
         <span class="spacer"></span>
         <button class="nav-btn exit" data-nav="exit"><span class="ms">close</span> Exit review</button>
       </div>
@@ -342,16 +382,17 @@
         <div class="card-head"><h2><span class="ms">smart_toy</span>Opponent</h2><span class="meta" id="engineState">Two players</span></div>
         <div class="engine-body">
           <div class="seg" id="modeSeg">
-            <button type="button" data-opp="local" class="on"><span class="ms">group</span> Two players</button>
+            <button type="button" data-opp="local" class="on"><span class="ms">group</span> 2P</button>
             <button type="button" data-opp="engine"><span class="ms">memory</span> Engine</button>
+            <button type="button" data-opp="coach"><span class="ms">school</span> Coach</button>
           </div>
           <div class="engine-settings" id="engineSettings" hidden>
-            <label class="elo-row" for="eloRange">
-              <span>Engine strength</span><b id="eloValue">1800</b>
-            </label>
-            <input type="range" id="eloRange" min="1320" max="3190" step="10" value="1800"
-              aria-label="Engine ELO">
-            <div class="elo-note">You play White. Stockfish plays Black. Lower ELO makes it weaker.</div>
+            <div class="elo-row">
+              <label for="levelSel">Difficulty</label>
+              <b id="levelElo">1800</b>
+            </div>
+            <select id="levelSel" aria-label="Engine difficulty"></select>
+            <div class="elo-note" id="levelNote">You play White. Stockfish plays Black.</div>
           </div>
         </div>
       </section>
@@ -755,17 +796,75 @@
 
   /* ======================= engine opponent ======================= */
   const ENGINE_COLOR = 'b';       // the engine plays Black
+  const PLAYER_COLOR = 'w';
   const ENGINE_URL = 'stockfish-19-lite-single.js';
+
+  // Difficulty list. ELO is shown next to the name and used when the engine allows it.
+  const LEVELS = [
+    { name: 'New', elo: 500, skill: 0, slip: 0.72, time: 260 },
+    { name: 'Beginner', elo: 800, skill: 2, slip: 0.6, time: 320 },
+    { name: 'Novice', elo: 1100, skill: 4, slip: 0.48, time: 400 },
+    { name: 'Intermediate', elo: 1400, skill: 6, slip: 0.38, time: 480 },
+    { name: 'Intermediate II', elo: 1600, skill: 8, slip: 0.32, time: 560 },
+    { name: 'Advanced', elo: 1800, skill: 11, slip: 0.26, time: 680 },
+    { name: 'Expert', elo: 2000, skill: 13, slip: 0.2, time: 780 },
+    { name: 'Master', elo: 2300, skill: 16, slip: 0.16, time: 900 },
+    { name: 'Grandmaster', elo: 2600, skill: 18, slip: 0.13, time: 1050 },
+    { name: 'Maximum', elo: 3190, skill: 20, slip: 0.1, time: 1200 }
+  ];
+  let levelIndex = 5;
   let eloMin = 1320, eloMax = 3190;
   let engineName = 'Stockfish';
-  let opponent = 'local';          // 'local' | 'engine'
+  let opponent = 'local';          // 'local' | 'engine' | 'coach'
   let engine = null;
   let engineReady = false;
   let engineFailed = false;
   let engineThinking = false;
   let engineToken = 0;
   let engineSearchToken = 0;
-  let engineElo = 1800;
+  let engineMulti = {};
+
+  function levelCfg() { return LEVELS[levelIndex]; }
+  function engineOpponent() { return opponent === 'engine' || opponent === 'coach'; }
+  function coachOn() { return opponent === 'coach'; }
+
+  function syncLevelUI() {
+    const cfg = levelCfg();
+    const sel = $('#levelSel');
+    if (sel) {
+      if (!sel.options.length) {
+        for (let i = 0; i < LEVELS.length; i++) {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = LEVELS[i].name + '  \u00b7  ' + LEVELS[i].elo + ' ELO';
+          sel.appendChild(opt);
+        }
+      }
+      sel.value = String(levelIndex);
+    }
+    const eloEl = $('#levelElo');
+    if (eloEl) eloEl.textContent = String(cfg.elo);
+    const note = $('#levelNote');
+    if (note) note.textContent = 'You play White. Stockfish plays Black at ' + cfg.name + ' level.';
+  }
+
+  function engineSettings() {
+    const cfg = levelCfg();
+    const elo = Math.min(eloMax, Math.max(eloMin, cfg.elo));
+    if (cfg.elo >= eloMin) {
+      engine.postMessage('setoption name UCI_LimitStrength value true');
+      engine.postMessage('setoption name UCI_Elo value ' + elo);
+    } else {
+      engine.postMessage('setoption name UCI_LimitStrength value false');
+      engine.postMessage('setoption name Skill Level value ' + cfg.skill);
+    }
+    engine.postMessage('setoption name MultiPV value 3');
+  }
+
+  // The coach always lets a few weak moves through, whatever level you pick.
+  function slipChance() {
+    return coachOn() ? Math.max(0.3, levelCfg().slip) : levelCfg().slip;
+  }
 
   function newLiveGame() {
     return { states: [initialState()], moves: [], ply: 0, result: null, saved: false, recordId: null };
@@ -780,7 +879,7 @@
   }
 
   function engineToMove() {
-    return mode === 'live' && opponent === 'engine' && live && !live.result &&
+    return mode === 'live' && engineOpponent() && live && !live.result &&
       currentState().turn === ENGINE_COLOR;
   }
 
@@ -790,10 +889,10 @@
   }
 
   function engineIdleLabel() {
-    if (opponent === 'local') { setEngineLabel('Two players'); return; }
+    if (!engineOpponent()) { setEngineLabel('Two players'); return; }
     if (engineFailed) { setEngineLabel('Unavailable'); return; }
     if (!engineReady) { setEngineLabel('Loading\u2026'); return; }
-    setEngineLabel(engineThinking ? 'Thinking\u2026' : engineName);
+    setEngineLabel(engineThinking ? 'Thinking\u2026' : levelCfg().name);
   }
 
   function ensureEngine() {
@@ -825,23 +924,13 @@
     }
     if (line.indexOf('option name UCI_Elo') === 0) {
       const m = line.match(/min (-?\d+) max (-?\d+)/);
-      if (m) {
-        eloMin = +m[1];
-        eloMax = +m[2];
-        engineElo = Math.min(eloMax, Math.max(eloMin, engineElo));
-        const range = $('#eloRange');
-        range.min = eloMin;
-        range.max = eloMax;
-        range.value = engineElo;
-        $('#eloValue').textContent = engineElo;
-      }
+      if (m) { eloMin = +m[1]; eloMax = +m[2]; syncLevelUI(); }
       return;
     }
     if (line === 'uciok') {
-      engine.postMessage('setoption name UCI_LimitStrength value true');
-      engine.postMessage('setoption name UCI_Elo value ' + engineElo);
       engine.postMessage('setoption name Threads value 1');
       engine.postMessage('setoption name Hash value 16');
+      engineSettings();
       engine.postMessage('isready');
       return;
     }
@@ -852,13 +941,25 @@
       render();
       return;
     }
+    if (line.indexOf('info ') === 0) {
+      const m = line.match(/multipv (\d+)[\s\S]*?\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if (m) engineMulti[+m[1]] = m[2];
+      return;
+    }
     if (line.indexOf('bestmove') === 0) {
       const stale = engineSearchToken !== engineToken;
-      const alg = line.split(/\s+/)[1] || '';
+      let alg = line.split(/\s+/)[1] || '';
       engineThinking = false;
       engineIdleLabel();
+      const multi = engineMulti;
+      engineMulti = {};
       if (stale) return;   // search was cancelled
       if (!engineToMove()) { render(); return; }
+      if (alg && alg !== '(none)' && Math.random() < slipChance()) {
+        const worse = multi[3] && multi[3] !== alg ? multi[3]
+          : (multi[2] && multi[2] !== alg ? multi[2] : '');
+        if (worse) alg = worse;
+      }
       applyEngineMove(alg);
     }
   }
@@ -883,11 +984,10 @@
     engineSearchToken = engineToken;
     setEngineLabel('Thinking\u2026');
     const history = live.moves.map(moveToUci).join(' ');
-    engine.postMessage('ucinewgame');
+    engineMulti = {};
     engine.postMessage('position startpos' + (history ? ' moves ' + history : ''));
-    engine.postMessage('setoption name UCI_LimitStrength value true');
-    engine.postMessage('setoption name UCI_Elo value ' + engineElo);
-    engine.postMessage('go movetime ' + (engineElo >= 2600 ? 1200 : 900));
+    engineSettings();
+    engine.postMessage('go movetime ' + levelCfg().time);
     render();
   }
 
@@ -905,11 +1005,15 @@
     cancelEngineSearch();
     selected = null;
     legalTargets = [];
+    liveGen += 1;
+    setCoach('', '', '');
+    prefetchFen = '';
     for (const btn of $('#modeSeg').querySelectorAll('button')) {
       btn.classList.toggle('on', btn.dataset.opp === opponent);
     }
-    $('#engineSettings').hidden = opponent !== 'engine';
-    if (opponent === 'engine') ensureEngine();
+    $('#engineSettings').hidden = !engineOpponent();
+    if (engineOpponent()) { ensureEngine(); ensureAnalyst(); }
+    syncLevelUI();
     engineIdleLabel();
     render();
     maybeEngineMove();
@@ -917,6 +1021,357 @@
 
   function currentState() {
     return mode === 'review' ? review.states[review.ply] : live.states[live.ply];
+  }
+
+  /* ======================= fen ======================= */
+  function toFen(st) {
+    const rows = [];
+    for (let r = 0; r < 8; r++) {
+      let s = '', empty = 0;
+      for (let c = 0; c < 8; c++) {
+        const p = st.board[r * 8 + c];
+        if (!p) { empty += 1; continue; }
+        if (empty) { s += empty; empty = 0; }
+        s += p.c === 'w' ? p.t.toUpperCase() : p.t;
+      }
+      if (empty) s += empty;
+      rows.push(s);
+    }
+    let cast = (st.castling.wK ? 'K' : '') + (st.castling.wQ ? 'Q' : '') +
+      (st.castling.bK ? 'k' : '') + (st.castling.bQ ? 'q' : '');
+    if (!cast) cast = '-';
+    const ep = st.ep == null ? '-' : sqName(st.ep);
+    return rows.join('/') + ' ' + st.turn + ' ' + cast + ' ' + ep + ' ' + st.halfmove + ' ' + st.fullmove;
+  }
+
+  /* ======================= analysis engine ======================= */
+  const evalCache = new Map();
+  let analyst = null, analystReady = false, analystFailed = false;
+  let analystQueue = [], analystCurrent = null;
+
+  function ensureAnalyst() {
+    if (analyst || analystFailed) return;
+    try { analyst = new Worker(ENGINE_URL); }
+    catch (e) { analystFailed = true; return; }
+    analyst.onmessage = ev => handleAnalystLine(String(ev.data));
+    analyst.onerror = () => {
+      analystFailed = true;
+      analystReady = false;
+      analystQueue = [];
+      if (analystCurrent) { const job = analystCurrent; analystCurrent = null; job.resolve(null); }
+    };
+    analyst.postMessage('uci');
+  }
+
+  function handleAnalystLine(line) {
+    if (line === 'uciok') {
+      analyst.postMessage('setoption name Threads value 1');
+      analyst.postMessage('setoption name Hash value 32');
+      analyst.postMessage('setoption name MultiPV value 1');
+      analyst.postMessage('setoption name UCI_LimitStrength value false');
+      analyst.postMessage('isready');
+      return;
+    }
+    if (line === 'readyok') { analystReady = true; pumpAnalyst(); return; }
+    if (!analystCurrent) return;
+    if (line.indexOf('info ') === 0) {
+      const mate = line.match(/score mate (-?\d+)/);
+      const cp = line.match(/score cp (-?\d+)/);
+      if (mate) { analystCurrent.mate = +mate[1]; analystCurrent.cp = null; }
+      else if (cp) { analystCurrent.cp = +cp[1]; analystCurrent.mate = null; }
+      const pv = line.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if (pv) analystCurrent.best = pv[1];
+      return;
+    }
+    if (line.indexOf('bestmove') === 0) {
+      const job = analystCurrent;
+      analystCurrent = null;
+      const alg = line.split(/\s+/)[1] || '';
+      if (alg && alg !== '(none)') job.best = alg;
+      job.resolve(finishEval(job));
+      pumpAnalyst();
+    }
+  }
+
+  function finishEval(job) {
+    const side = job.side === 'w' ? 1 : -1;
+    if (job.mate != null) {
+      return { white: side * (job.mate > 0 ? 1000 : -1000), mate: job.mate, best: job.best, fen: job.fen };
+    }
+    const cp = job.cp == null ? 0 : job.cp;
+    return { white: side * cp, cp, best: job.best, fen: job.fen };
+  }
+
+  function pumpAnalyst() {
+    if (!analystReady || analystCurrent || !analystQueue.length) return;
+    const job = analystQueue.shift();
+    analystCurrent = job;
+    job.cp = null; job.mate = null; job.best = '';
+    analyst.postMessage('position fen ' + job.fen);
+    analyst.postMessage('go movetime ' + job.movetime);
+  }
+
+  // Move a queued position to the front of the line.
+  function bumpJob(fen) {
+    const i = analystQueue.findIndex(j => j.fen === fen);
+    if (i > 0) {
+      const job = analystQueue.splice(i, 1)[0];
+      analystQueue.unshift(job);
+    }
+  }
+
+  // Ask the analysis engine about one position. Answers are cached by FEN.
+  function evalState(st, movetime, urgent) {
+    const fen = toFen(st);
+    const hit = evalCache.get(fen);
+    if (hit) { if (urgent) bumpJob(fen); return hit; }
+    if (analystFailed) return Promise.resolve(null);
+    ensureAnalyst();
+    const job = { fen, movetime, side: fen.split(' ')[1] };
+    const work = new Promise(resolve => { job.resolve = resolve; });
+    const p = Promise.race([
+      work,
+      new Promise(resolve => setTimeout(() => resolve(null), movetime + 5000))
+    ]).then(value => {
+      if (!value || !value.best) evalCache.delete(fen);
+      return value;
+    });
+    evalCache.set(fen, p);
+    if (urgent) analystQueue.unshift(job);
+    else analystQueue.push(job);
+    pumpAnalyst();
+    return p;
+  }
+
+  /* ======================= move grades ======================= */
+  const PIECE_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const LABEL_TEXT = {
+    best: 'the best move', brilliant: 'a brilliant move', excellent: 'an excellent move',
+    good: 'a good move', inaccuracy: 'an inaccuracy', mistake: 'a mistake', blunder: 'a blunder'
+  };
+  const LABEL_TAG = {
+    best: 'Best', brilliant: 'Brilliant', excellent: 'Excellent', good: 'Good',
+    inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder'
+  };
+
+  function materialFor(st, color) {
+    let sum = 0;
+    for (const p of st.board) if (p && p.c === color) sum += PIECE_VALUE[p.t] || 0;
+    return sum;
+  }
+
+  function legalOfRecord(st, rec) {
+    return legalMoves(st).find(m => m.from === rec.from && m.to === rec.to &&
+      (m.promotion || null) === (rec.promotion || null)) || null;
+  }
+
+  function gradeMove(before, after, mv, beforeEval, afterEval) {
+    if (!beforeEval || !afterEval || !mv) return null;
+    const sign = before.turn === 'w' ? 1 : -1;
+    const bestVal = beforeEval.white * sign;
+    const playedVal = afterEval.white * sign;
+    const delta = Math.max(0, bestVal - playedVal);
+    const uci = moveToUci(mv);
+    const isBest = beforeEval.best === uci;
+    let label;
+    if (delta <= 20) label = isBest ? 'best' : 'excellent';
+    else if (delta <= 60) label = 'good';
+    else if (delta <= 120) label = 'inaccuracy';
+    else if (delta <= 260) label = 'mistake';
+    else label = 'blunder';
+    const gave = materialFor(before, mv.piece.c) - materialFor(after, mv.piece.c);
+    if (gave >= 150 && playedVal > -150 && (label === 'best' || label === 'excellent')) label = 'brilliant';
+    return { label, delta, bestUci: beforeEval.best, isBest };
+  }
+
+  function bestSanOf(st, uci) {
+    if (!uci) return '';
+    const from = algToSq(uci.slice(0, 2)), to = algToSq(uci.slice(2, 4));
+    const promo = uci.length > 4 ? uci[4].toLowerCase() : null;
+    const legal = legalMoves(st);
+    const mv = legal.find(m => m.from === from && m.to === to && (m.promotion || null) === promo);
+    return mv ? toSAN(st, mv, legal) : uci;
+  }
+
+  const COACH_LINES = {
+    best: [
+      '{san} is the best move. Great find.',
+      'Perfect. {san} is exactly what I would play.',
+      '{san} \u2014 top choice. You are playing well.'
+    ],
+    brilliant: [
+      '{san} is brilliant! You gave material and it still works.',
+      'Wow, {san} is a brilliant sacrifice. I did not see that coming.'
+    ],
+    excellent: [
+      '{san} is excellent. Almost the best move.',
+      'Very strong. {san} keeps every chance.'
+    ],
+    good: [
+      '{san} is a good move. Solid and safe.',
+      'I like {san}. It keeps your position healthy.'
+    ],
+    inaccuracy: [
+      '{san} is a small inaccuracy. {best} was a little better.',
+      'Slightly loose. {san} works, but {best} was sharper.'
+    ],
+    mistake: [
+      'Careful \u2014 {san} is a mistake. {best} was the move.',
+      '{san} gives away a little too much. Try {best} next time.'
+    ],
+    blunder: [
+      'Oh no, {san} is a blunder. {best} keeps you in the game.',
+      'That one hurts. {san} loses material \u2014 {best} was much better.'
+    ]
+  };
+
+  function pickLine(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  function coachLineFor(grade, san, before) {
+    const best = bestSanOf(before, grade.bestUci);
+    const tpl = pickLine(COACH_LINES[grade.label] || COACH_LINES.good);
+    return tpl.replace('{san}', san).replace('{best}', best || 'another move');
+  }
+
+  /* ======================= coach bar ======================= */
+  let coachMsg = '', coachKind = '', coachTag = '';
+
+  function coachVisible() { return coachOn() || mode === 'review'; }
+
+  function setCoach(text, kind, tag) {
+    coachMsg = text || '';
+    coachKind = kind || '';
+    coachTag = tag || '';
+    updateCoachBar();
+  }
+
+  function updateCoachBar() {
+    const bar = $('#coachBar');
+    if (!bar) return;
+    const show = coachVisible();
+    bar.hidden = !show;
+    if (!show) return;
+    const fallback = mode === 'review'
+      ? 'Use the arrows to walk through the game. I will name every move.'
+      : (live && live.result ? 'Good game. Want to look at it together?' : 'Your move. I will comment on it.');
+    $('#coachText').textContent = coachMsg || fallback;
+    const tagEl = $('#coachTag');
+    tagEl.hidden = !coachTag;
+    tagEl.textContent = coachTag || 'Coach';
+    bar.dataset.kind = coachKind;
+  }
+
+  /* ======================= live coach ======================= */
+  let prefetchFen = '';
+  let liveGen = 0;
+
+  // Warm up an answer for every legal move while the player thinks.
+  function schedulePrefetch() {
+    if (!coachOn() || mode !== 'live' || !live || live.result) return;
+    const st = currentState();
+    if (st.turn !== PLAYER_COLOR) return;
+    const fen = toFen(st);
+    if (fen === prefetchFen) return;
+    prefetchFen = fen;
+    evalState(st, 260);
+    for (const mv of legalMoves(st).slice(0, 26)) {
+      const child = makeMove(st, mv);
+      if (outcome(child).over) continue;
+      evalState(child, 120);
+    }
+  }
+
+  async function coachLiveComment(ply) {
+    if (!coachOn() || mode !== 'live' || !live) return;
+    const before = live.states[ply - 1], after = live.states[ply];
+    const rec = live.moves[ply - 1];
+    if (!before || !after || !rec) return;
+    const mv = legalOfRecord(before, rec);
+    const gen = liveGen;
+    const mine = before.turn === PLAYER_COLOR;
+    if (mine) setCoach('Let me look at that move\u2026', 'info', 'Thinking');
+    const pair = await Promise.all([evalState(before, 240, true), evalState(after, 240, true)]);
+    if (gen !== liveGen || mode !== 'live' || !live) return;
+    const a1 = pair[0], a2 = pair[1];
+    if (!mine) {
+      // Only big engine mistakes replace the note about your own move.
+      const enemy = a1 && a2 && mv ? gradeMove(before, after, mv, a1, a2) : null;
+      if (!enemy) return;
+      if (enemy.label === 'blunder') {
+        setCoach('Black just blundered with ' + rec.san + '. Look for your best reply.', 'blunder', 'Chance');
+      } else if (enemy.label === 'mistake') {
+        setCoach('Black slipped with ' + rec.san + '. There may be a better plan for you now.', 'mistake', 'Chance');
+      } else if (enemy.label === 'brilliant') {
+        setCoach('Black found a brilliant ' + rec.san + '. Stay careful.', 'brilliant', 'Watch');
+      }
+      return;
+    }
+    if (!a1 || !a2 || !mv) {
+      setCoach('I could not read that position. My engine is not ready.', 'info', 'Coach');
+      return;
+    }
+    const grade = gradeMove(before, after, mv, a1, a2);
+    if (!grade) return;
+    setCoach(coachLineFor(grade, rec.san, before), grade.label, LABEL_TAG[grade.label]);
+  }
+
+  /* ======================= review analysis ======================= */
+  let reviewToken = 0;
+
+  async function analyseReview() {
+    const token = ++reviewToken;
+    if (!review) return;
+    review.analyzing = true;
+    review.progress = 0;
+    review.analysis = [];
+    updateReviewBar();
+    refreshReviewCoach();
+    const total = review.states.length;
+    for (let i = 0; i < total; i++) {
+      if (token !== reviewToken || mode !== 'review' || !review) return;
+      const st = review.states[i];
+      const a = outcome(st).over ? null : await evalState(st, 240);
+      if (token !== reviewToken || mode !== 'review' || !review) return;
+      review.analysis[i] = a;
+      review.progress = i + 1;
+      updateReviewBar();
+      refreshReviewCoach();
+    }
+    review.analyzing = false;
+    render();
+    updateReviewBar();
+    refreshReviewCoach();
+  }
+
+  function reviewGrade(ply) {
+    if (!review || !review.analysis) return null;
+    const before = review.states[ply - 1], after = review.states[ply];
+    if (!before || !after) return null;
+    const mv = legalOfRecord(before, review.record.moves[ply - 1]);
+    return gradeMove(before, after, mv, review.analysis[ply - 1], review.analysis[ply]);
+  }
+
+  function refreshReviewCoach() {
+    if (!review) return;
+    if (review.analyzing) {
+      const done = Math.min(review.progress || 0, review.states.length);
+      setCoach('Analysing ' + done + ' of ' + review.states.length +
+        ' positions. Please wait a moment.', 'info', 'Analysing');
+      return;
+    }
+    if (review.ply === 0) {
+      setCoach('Starting position. Step through the game and I will grade every move.', 'info', 'Review');
+      return;
+    }
+    const rec = review.record.moves[review.ply - 1];
+    if (!rec) { setCoach('', '', ''); return; }
+    if (outcome(review.states[review.ply]).over) {
+      setCoach(rec.san + '. ' + review.record.result + '.', 'info', 'Game over');
+      return;
+    }
+    const g = reviewGrade(review.ply);
+    if (!g) { setCoach(rec.san + ' is hard for me to grade here.', 'info', 'Review'); return; }
+    setCoach(rec.san + ' is ' + LABEL_TEXT[g.label] + '.', g.label, LABEL_TAG[g.label]);
   }
 
   function buildSquares() {
@@ -1022,7 +1477,7 @@
       if (k >= 0) mark(k, 'check');
     }
     drawThreats(st);
-    if (mode === 'live' && !live.result && !(opponent === 'engine' && st.turn === ENGINE_COLOR)) {
+    if (mode === 'live' && !live.result && !(engineOpponent() && st.turn === ENGINE_COLOR)) {
       for (let i = 0; i < 64; i++) {
         const p = st.board[i];
         if (p && p.c === st.turn) mark(i, 'own');
@@ -1110,9 +1565,10 @@
     const main = $('#statusMain'), sub = $('#statusSub'), chip = $('#turnChip');
     chip.className = 'turn-chip ' + st.turn;
     if (mode === 'review') {
-      main.textContent = 'Reviewing game';
-      sub.textContent = review.record.result +
-        (review.record.reason ? ' · ' + review.record.reason : '');
+      main.textContent = review.analyzing ? 'Analysing game' : 'Reviewing game';
+      sub.textContent = review.analyzing
+        ? 'Coach is checking every move\u2026'
+        : review.record.result + (review.record.reason ? ' · ' + review.record.reason : '');
       return;
     }
     if (live.result) {
@@ -1120,8 +1576,8 @@
       sub.textContent = live.result.reason.charAt(0).toUpperCase() + live.result.reason.slice(1);
       return;
     }
-    main.textContent = (opponent === 'engine' && st.turn === ENGINE_COLOR ? 'Stockfish' : (st.turn === 'w' ? 'White' : 'Black')) + ' to move';
-    if (opponent === 'engine' && st.turn === ENGINE_COLOR && (engineThinking || !engineReady)) {
+    main.textContent = (engineOpponent() && st.turn === ENGINE_COLOR ? 'Stockfish' : (st.turn === 'w' ? 'White' : 'Black')) + ' to move';
+    if (engineOpponent() && st.turn === ENGINE_COLOR && (engineThinking || !engineReady)) {
       sub.textContent = engineFailed ? 'Engine unavailable' : (!engineReady ? 'Loading engine\u2026' : 'Thinking\u2026');
     } else if (inCheck(st)) sub.textContent = 'Check!';
     else {
@@ -1147,6 +1603,9 @@
     renderStatus(st);
     updateButtons();
     syncResultOverlay();
+    updateCoachBar();
+    if (mode === 'review' && review && !review.analyzing) refreshReviewCoach();
+    schedulePrefetch();
   }
 
   /* ======================= result overlay ======================= */
@@ -1193,7 +1652,7 @@
     let title = res;
     if (res !== 'Draw') {
       const whiteWins = res.indexOf('White') === 0;
-      if (opponent === 'engine') {
+      if (engineOpponent()) {
         kind = whiteWins ? 'win' : 'lose';
         title = whiteWins ? 'You win' : 'You lose';
       } else {
@@ -1211,7 +1670,7 @@
   function onSquare(sq) {
     if (mode !== 'live' || live.result || pendingPromo) return;
     const st = currentState();
-    if (opponent === 'engine' && (engineThinking || st.turn === ENGINE_COLOR)) return;
+    if (engineOpponent() && (engineThinking || st.turn === ENGINE_COLOR)) return;
     const legal = legalMoves(st);
 
     if (selected != null) {
@@ -1254,10 +1713,14 @@
     if (oc.over) {
       live.result = { result: oc.result, reason: oc.reason };
       render();
+      if (coachOn()) {
+        setCoach(oc.result + ' by ' + oc.reason + '. Want to look at the game together?', 'info', 'Game over');
+      }
       finishGame();
       return;
     }
     render();
+    coachLiveComment(live.ply);
     maybeEngineMove();
   }
 
@@ -1296,6 +1759,10 @@
 
   function newGame() {
     cancelEngineSearch();
+    liveGen += 1;
+    reviewToken += 1;
+    prefetchFen = '';
+    setCoach('', '', '');
     live = newLiveGame();
     mode = 'live';
     review = null;
@@ -1309,9 +1776,12 @@
   function undo() {
     if (mode !== 'live' || live.moves.length === 0) return;
     cancelEngineSearch();
+    liveGen += 1;
+    prefetchFen = '';
+    setCoach('', '', '');
     live.states.pop();
     live.moves.pop();
-    if (opponent === 'engine' && live.states.length > 1 &&
+    if (engineOpponent() && live.states.length > 1 &&
         live.states[live.states.length - 1].turn === ENGINE_COLOR) {
       live.states.pop();
       live.moves.pop();
@@ -1473,18 +1943,24 @@
     selected = null;
     legalTargets = [];
     const states = replay(rec);
-    review = { record: rec, states: states, ply: 0 };
+    review = {
+      record: rec, states: states, ply: 0,
+      analysis: [], analyzing: true, progress: 0
+    };
     clearPieces();
     $('#reviewBar').hidden = false;
     render(true);
     updateReviewBar();
+    analyseReview();
   }
 
   function exitReview() {
+    reviewToken += 1;
     mode = 'live';
     review = null;
     clearPieces();
     $('#reviewBar').hidden = true;
+    setCoach('', '', '');
     render(true);
     maybeEngineMove();
   }
@@ -1492,16 +1968,33 @@
   function updateReviewBar() {
     if (!review) return;
     const total = review.states.length - 1;
-    $('#reviewPos').textContent = review.ply + ' / ' + total;
     const bar = $('#reviewBar');
-    bar.querySelector('[data-nav="first"]').disabled = review.ply === 0;
-    bar.querySelector('[data-nav="prev"]').disabled = review.ply === 0;
-    bar.querySelector('[data-nav="next"]').disabled = review.ply >= total;
-    bar.querySelector('[data-nav="last"]').disabled = review.ply >= total;
+    const bestEl = $('#reviewBest');
+    const busy = review.analyzing;
+    $('#reviewPos').textContent = busy ? '\u2014' : review.ply + ' / ' + total;
+    if (bestEl) {
+      if (busy) {
+        bestEl.hidden = false;
+        bestEl.textContent = 'Analysing ' + Math.min(review.progress || 0, review.states.length) +
+          ' / ' + review.states.length;
+      } else {
+        const a = review.analysis && review.analysis[review.ply];
+        if (a && a.best) {
+          bestEl.hidden = false;
+          bestEl.textContent = 'Best: ' + bestSanOf(review.states[review.ply], a.best);
+        } else {
+          bestEl.hidden = true;
+        }
+      }
+    }
+    bar.querySelector('[data-nav="first"]').disabled = busy || review.ply === 0;
+    bar.querySelector('[data-nav="prev"]').disabled = busy || review.ply === 0;
+    bar.querySelector('[data-nav="next"]').disabled = busy || review.ply >= total;
+    bar.querySelector('[data-nav="last"]').disabled = busy || review.ply >= total;
   }
 
   function stepReview(delta) {
-    if (!review) return;
+    if (!review || review.analyzing) return;
     review.ply = Math.max(0, Math.min(review.states.length - 1, review.ply + delta));
     render();
     updateReviewBar();
@@ -1523,7 +2016,7 @@
   });
 
   $('#moves').addEventListener('click', e => {
-    if (mode !== 'review') return;
+    if (mode !== 'review' || !review || review.analyzing) return;
     const cell = e.target.closest('.mv[data-ply]');
     if (!cell) return;
     review.ply = +cell.dataset.ply;
@@ -1534,8 +2027,9 @@
   $('#reviewBar').addEventListener('click', e => {
     const btn = e.target.closest('button[data-nav]');
     if (!btn || !review) return;
+    if (btn.dataset.nav === 'exit') { exitReview(); return; }
+    if (review.analyzing) return;
     const nav = btn.dataset.nav;
-    if (nav === 'exit') { exitReview(); return; }
     if (nav === 'first') review.ply = 0;
     else if (nav === 'last') review.ply = review.states.length - 1;
     else stepReview(nav === 'prev' ? -1 : 1);
@@ -1570,13 +2064,11 @@
     if (btn) setOpponent(btn.dataset.opp);
   });
 
-  $('#eloRange').addEventListener('input', e => {
-    engineElo = +e.target.value;
-    $('#eloValue').textContent = engineElo;
-    if (engine && engineReady) {
-      engine.postMessage('setoption name UCI_LimitStrength value true');
-      engine.postMessage('setoption name UCI_Elo value ' + engineElo);
-    }
+  $('#levelSel').addEventListener('change', e => {
+    levelIndex = Math.max(0, Math.min(LEVELS.length - 1, +e.target.value || 0));
+    syncLevelUI();
+    engineIdleLabel();
+    if (engine && engineReady) engineSettings();
   });
 
   $('#resultNew').addEventListener('click', newGame);
@@ -1593,7 +2085,7 @@
   promoOverlay.addEventListener('click', e => { if (e.target === promoOverlay) closePromotion(); });
 
   document.addEventListener('keydown', e => {
-    if (mode !== 'review') return;
+    if (mode !== 'review' || !review || review.analyzing) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); stepReview(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); stepReview(1); }
     else if (e.key === 'Escape') { exitReview(); }
@@ -1605,6 +2097,7 @@
   ro.observe(boardEl);
 
   /* ======================= boot ======================= */
+  syncLevelUI();
   buildSquares();
   live = newLiveGame();
   renderHistory();
