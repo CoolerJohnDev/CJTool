@@ -1,7 +1,10 @@
 # Overview
-Experimental Stuff
+I am developing and planning to construct a Chess Engine; rather than a conventional version where every move is excessively precise, this engine will play like a real person. Although this is my project, you can integrate it into your own work or simply attempt to defeat it.
+
 ## What can I do?
-Test out my GIF converter without spending anything!
-## Experimentation
-I’ve launched my very first website, you may visit it [here.](https://coolerjohndev.github.io/CJTool/) It is subject to change, and updates may be made from time to time based on if I’m lazy or not
-> You can join my discord server [here](https://discord.gg/T4AJdpS5dd). it is basically just a community server where you can chat and.. chat
+Test the engine and observe the outcome!
+
+## First Launch
+I have launched my very first website, which you may visit here. It is subject to change, and updates may occur periodically depending on whether I am lazy or not.
+
+> You can join my Discord server here. It is essentially a community server where you can chat and... chat and send us any feedback.
