@@ -686,7 +686,9 @@
 
   /* ======================= engine opponent ======================= */
   const ENGINE_COLOR = 'b';       // the engine plays Black
-  const ENGINE_URL = 'engine/stockfish.js';
+  const ENGINE_URL = 'stockfish-19-lite-single.js';
+  let eloMin = 1320, eloMax = 3190;
+  let engineName = 'Stockfish';
   let opponent = 'local';          // 'local' | 'engine'
   let engine = null;
   let engineReady = false;
@@ -722,7 +724,7 @@
     if (opponent === 'local') { setEngineLabel('Two players'); return; }
     if (engineFailed) { setEngineLabel('Unavailable'); return; }
     if (!engineReady) { setEngineLabel('Loading\u2026'); return; }
-    setEngineLabel(engineThinking ? 'Thinking\u2026' : 'Stockfish 17.1');
+    setEngineLabel(engineThinking ? 'Thinking\u2026' : engineName);
   }
 
   function ensureEngine() {
@@ -748,6 +750,24 @@
   }
 
   function handleEngineLine(line) {
+    if (line.indexOf('id name ') === 0) {
+      engineName = line.slice(8).trim() || engineName;
+      return;
+    }
+    if (line.indexOf('option name UCI_Elo') === 0) {
+      const m = line.match(/min (-?\d+) max (-?\d+)/);
+      if (m) {
+        eloMin = +m[1];
+        eloMax = +m[2];
+        engineElo = Math.min(eloMax, Math.max(eloMin, engineElo));
+        const range = $('#eloRange');
+        range.min = eloMin;
+        range.max = eloMax;
+        range.value = engineElo;
+        $('#eloValue').textContent = engineElo;
+      }
+      return;
+    }
     if (line === 'uciok') {
       engine.postMessage('setoption name UCI_LimitStrength value true');
       engine.postMessage('setoption name UCI_Elo value ' + engineElo);
@@ -807,7 +827,7 @@
     engineToken += 1;
     engineThinking = false;
     if (engine) engine.postMessage('stop');
-    setEngineLabel(engineReady ? 'Stockfish 17.1' : 'Loading\u2026');
+    setEngineLabel(engineReady ? engineName : 'Loading\u2026');
   }
 
   function setOpponent(next) {
