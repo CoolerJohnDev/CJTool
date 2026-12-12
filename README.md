@@ -1,8 +1,8 @@
 # Overview
-I am developing and planning to construct a Chess Engine; rather than a conventional version where every move is excessively precise, this engine will play like a real person. Although this is my project, you can integrate it into your own work or simply attempt to defeat it.
+I am developing and planning to construct a Chess Engine; rather than a conventional version where every move is excessively precise, this engine will play like a real person. Although this is my project, you can integrate it into your own work or simply attempt to checkmate it.
 
 ## What can I do?
-Test the engine and observe the outcome!
+Play a game against it and try to win! or implement one into your project. 
 
 ## First Launch
 I have launched my very first website, which you may visit here. It is subject to change, and updates may occur periodically depending on whether I am lazy or not.
