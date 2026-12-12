@@ -7,4 +7,4 @@ Test the engine and observe the outcome!
 ## First Launch
 I have launched my very first website, which you may visit here. It is subject to change, and updates may occur periodically depending on whether I am lazy or not.
 
-> You can join my Discord server here. It is essentially a community server where you can chat and... chat and send us any feedback.
+> You can join my Discord server [here](https://discord.gg/T4AJdpS5dd). It is essentially a community server where you can chat and... chat and send us any feedback.
